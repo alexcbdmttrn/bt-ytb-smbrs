@@ -1,6 +1,5 @@
 {
   "ultimos_fondos": [
-    "Black Maw.mp3",
     "Sunless Vault.mp3",
     "The Deep Rot.mp3",
     "Hollow Marrow.mp3",
@@ -9,26 +8,15 @@
     "Sunless Vault.mp3",
     "Black Maw.mp3",
     "Cold Hollow.mp3",
-    "Ash and Marrow.mp3"
+    "Ash and Marrow.mp3",
+    "Hollow Marrow.mp3"
   ],
   "ultima_publicacion_exitosa": "2026-11-15",
   "fecha": "2026-09-18",
   "publicaciones_hoy": 1,
   "dia_descanso": null,
-  "ultima_publicacion": "2026-11-28T11:00:08.382263-06:00",
+  "ultima_publicacion": "2026-11-29T11:03:41.138146-06:00",
   "videos": [
-    {
-      "id": "Xi7LMRx9sdg",
-      "titulo": "Vi al Nahual del río a las 3 AM en Baja California | Relato de Terror",
-      "tema": "leyenda_mexicana",
-      "fecha": "2026-10-07T14:00:43.932010-06:00"
-    },
-    {
-      "id": "4WwY21XJBVg",
-      "titulo": "No contestes si te llaman a las 10:17 desde un número oculto | Relato de Terror",
-      "tema": "llamada_misteriosa",
-      "fecha": "2026-10-09T17:09:46.289899-06:00"
-    },
     {
       "id": "e6Jt3gOWyr4",
       "titulo": "Si compras un santito en el tianguis, NUNCA lo dejes solo de noche",
@@ -486,15 +474,35 @@
       "voz": "es-CO-GonzaloNeural",
       "estilo_miniatura": "miedo_rojo",
       "fecha": "2026-11-28T11:00:08.382263-06:00"
+    },
+    {
+      "id": "bBybOZLlUq4",
+      "titulo": "La bruja del cerro de Quintana Roo #Shorts",
+      "tema": "brujas",
+      "tipo": "short",
+      "fecha": "2026-11-29T11:03:41.138122-06:00"
+    },
+    {
+      "id": "FFW13yHdEwI",
+      "titulo": "Por qué los taxistas nocturnos evitan el cerro de las desapariciones",
+      "tema": "brujas",
+      "formato": "testigo",
+      "perfil": "conductor nocturno",
+      "elemento_imposible": "Los que hablan con Elena desaparecen sin dejar rastro, y su sombra se alarga sin que haya luz que la proyecte",
+      "estado_mx": "Quintana Roo",
+      "duracion_min": 12.0,
+      "voz": "es-MX-DaliaNeural",
+      "estilo_miniatura": "shock_cyan",
+      "fecha": "2026-11-29T11:03:41.138146-06:00"
     }
   ],
   "temas_recientes": [
-    "maldicion",
     "mina_abandonada",
     "skinwalker",
     "demonios",
     "encuentro_cercano",
-    "hotel_embrujado"
+    "hotel_embrujado",
+    "brujas"
   ],
   "avatar_audiencia": {
     "edad": "18-35",
