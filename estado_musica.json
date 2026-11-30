@@ -1,6 +1,5 @@
 {
   "ultimos_fondos": [
-    "Sunless Vault.mp3",
     "The Deep Rot.mp3",
     "Hollow Marrow.mp3",
     "Sunken Dread.mp3",
@@ -9,26 +8,15 @@
     "Black Maw.mp3",
     "Cold Hollow.mp3",
     "Ash and Marrow.mp3",
-    "Hollow Marrow.mp3"
+    "Hollow Marrow.mp3",
+    "Sunken Dread.mp3"
   ],
   "ultima_publicacion_exitosa": "2026-11-15",
   "fecha": "2026-09-18",
   "publicaciones_hoy": 1,
   "dia_descanso": null,
-  "ultima_publicacion": "2026-11-29T11:03:41.138146-06:00",
+  "ultima_publicacion": "2026-11-30T15:10:39.068287-06:00",
   "videos": [
-    {
-      "id": "e6Jt3gOWyr4",
-      "titulo": "Si compras un santito en el tianguis, NUNCA lo dejes solo de noche",
-      "tema": "objeto_maldito",
-      "fecha": "2026-10-10T17:33:22.401276-06:00"
-    },
-    {
-      "id": "Fo9MN8egDbs",
-      "titulo": "4 noches de velador en Hidalgo y la cámara 3 no dejaba de verlo",
-      "tema": "velador",
-      "fecha": "2026-10-11T17:44:00.870252-06:00"
-    },
     {
       "id": "nMQZU2anKjY",
       "titulo": "Toqué la puerta del sótano en Durango y algo tocó de vuelta | Relato de Terror",
@@ -494,15 +482,35 @@
       "voz": "es-MX-DaliaNeural",
       "estilo_miniatura": "shock_cyan",
       "fecha": "2026-11-29T11:03:41.138146-06:00"
+    },
+    {
+      "id": "UYJ_GtBJ3jw",
+      "titulo": "El llanto del río anuncia una muerte #Shorts",
+      "tema": "llorona",
+      "tipo": "short",
+      "fecha": "2026-11-30T15:10:39.068265-06:00"
+    },
+    {
+      "id": "dVCkvfKjHpA",
+      "titulo": "El secreto que las lavanderas del río nunca cuentan",
+      "tema": "llorona",
+      "formato": "testigo",
+      "perfil": "ama de casa",
+      "elemento_imposible": "El llanto de una mujer sin rostro que solo se escucha cuando alguien del pueblo va a morir, y que cambia de orilla según a quién va a llevarse.",
+      "estado_mx": "Puebla",
+      "duracion_min": 9.3,
+      "voz": "es-ES-AlvaroNeural",
+      "estilo_miniatura": "advertencia_amarillo",
+      "fecha": "2026-11-30T15:10:39.068287-06:00"
     }
   ],
   "temas_recientes": [
-    "mina_abandonada",
     "skinwalker",
     "demonios",
     "encuentro_cercano",
     "hotel_embrujado",
-    "brujas"
+    "brujas",
+    "llorona"
   ],
   "avatar_audiencia": {
     "edad": "18-35",
