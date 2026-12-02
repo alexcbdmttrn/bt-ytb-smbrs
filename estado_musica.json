@@ -1,6 +1,5 @@
 {
   "ultimos_fondos": [
-    "The Deep Rot.mp3",
     "Hollow Marrow.mp3",
     "Sunken Dread.mp3",
     "Ash and Marrow.mp3",
@@ -9,26 +8,15 @@
     "Cold Hollow.mp3",
     "Ash and Marrow.mp3",
     "Hollow Marrow.mp3",
-    "Sunken Dread.mp3"
+    "Sunken Dread.mp3",
+    "Sunless Vault.mp3"
   ],
   "ultima_publicacion_exitosa": "2026-11-15",
   "fecha": "2026-09-18",
   "publicaciones_hoy": 1,
   "dia_descanso": null,
-  "ultima_publicacion": "2026-11-30T15:10:39.068287-06:00",
+  "ultima_publicacion": "2026-12-02T04:49:46.042606-06:00",
   "videos": [
-    {
-      "id": "nMQZU2anKjY",
-      "titulo": "Toqué la puerta del sótano en Durango y algo tocó de vuelta | Relato de Terror",
-      "tema": "ritual",
-      "fecha": "2026-10-13T10:05:28.445476-06:00"
-    },
-    {
-      "id": "dgOgV7u4QDo",
-      "titulo": "No abras la puerta 404 de tu oficina si estás solo de noche | Relato de Terror",
-      "tema": "backrooms",
-      "fecha": "2026-10-14T07:42:07.128762-06:00"
-    },
     {
       "id": "7CjHPaiuBRs",
       "titulo": "Si la IA de Veracruz te habla a las 3:17 AM, NO respondas | Relato de Terror",
@@ -502,15 +490,35 @@
       "voz": "es-ES-AlvaroNeural",
       "estilo_miniatura": "advertencia_amarillo",
       "fecha": "2026-11-30T15:10:39.068287-06:00"
+    },
+    {
+      "id": "XaYT7GFtmhc",
+      "titulo": "El bombero que teme a su propia casa #Shorts",
+      "tema": "poltergeist",
+      "tipo": "short",
+      "fecha": "2026-12-02T04:49:46.042579-06:00"
+    },
+    {
+      "id": "MeWcQDlHoos",
+      "titulo": "Por qué un bombero teme más a una casa que a un incendio",
+      "tema": "poltergeist",
+      "formato": "confesion",
+      "perfil": "bombero",
+      "elemento_imposible": "Los objetos se desplazan solos y las puertas se azotan sin viento, y la actividad aumenta cada noche",
+      "estado_mx": "Nuevo León",
+      "duracion_min": 8.8,
+      "voz": "es-MX-DaliaNeural",
+      "estilo_miniatura": "secreto_naranja",
+      "fecha": "2026-12-02T04:49:46.042606-06:00"
     }
   ],
   "temas_recientes": [
-    "skinwalker",
     "demonios",
     "encuentro_cercano",
     "hotel_embrujado",
     "brujas",
-    "llorona"
+    "llorona",
+    "poltergeist"
   ],
   "avatar_audiencia": {
     "edad": "18-35",
