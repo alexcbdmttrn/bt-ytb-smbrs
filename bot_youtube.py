@@ -36,15 +36,12 @@ SEG_ESCENA = 18.0
 W, H, FPS = 1920, 1080, 24
 VOL_FONDO = 0.10
 USAR_VIDEOS = os.getenv("USAR_VIDEOS", "true").lower() == "true"
-GENERAR_SHORT = os.getenv("GENERAR_SHORT", "false").lower() == "true"
+GENERAR_SHORT = os.getenv("GENERAR_SHORT", "true").lower() == "true"
 PROGRAMAR_PICO = os.getenv("PROGRAMAR_PICO", "true").lower() == "true"
 HORA_PICO = int(os.getenv("HORA_PICO", "19"))
-INTERVALO_MIN_HORAS = float(os.getenv("INTERVALO_MIN_HORAS", "48"))
+INTERVALO_MIN_HORAS = float(os.getenv("INTERVALO_MIN_HORAS", "20"))
 ACTIVAR_DISCLOSURE_IA = True
 OUTLIERS_FILE = "outliers_cache_sombras.json"
-UNIFORME_FILE = "uniforme_cache_sombras.json"
-PERFIL_LOCK_MIN_VISTAS = int(os.getenv("PERFIL_LOCK_MIN_VISTAS", "500"))
-PERFIL_LOCK_VIDEOS = int(os.getenv("PERFIL_LOCK_VIDEOS", "5"))
 OUTLIER_MAX_SUBS = int(os.getenv("OUTLIER_MAX_SUBS", "50000"))
 OUTLIER_MIN_RATIO = float(os.getenv("OUTLIER_MIN_RATIO", "3.5"))
 OUTLIER_CACHE_HORAS = int(os.getenv("OUTLIER_CACHE_HORAS", "24"))
@@ -73,6 +70,7 @@ PROB_VIDEO = {"apertura": 0.5, "tension": 0.5, "destino": 0.6, "climax": 0.5, "r
 FUENTE_URL = FONT_URLS[0]
 FONDOS_DISPONIBLES = ["Ash and Marrow.mp3", "Black Maw.mp3", "Cold Hollow.mp3", "Hollow Marrow.mp3", "Sunken Dread.mp3", "Sunless Vault.mp3", "The Deep Rot.mp3"]
 ESTADOS_MEXICO = ["Aguascalientes", "Baja California", "Campeche", "Chiapas", "Chihuahua", "Coahuila", "Colima", "Durango", "Estado de México", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco", "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca", "Puebla", "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco", "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas"]
+OFICIOS = ["bombero", "policia", "velador", "enfermero", "taxista", "maestro rural", "obrero", "medico", "soldado", "guardia de seguridad", "paramedico"]
 
 # ================= TEMAS (42) =================
 TEMAS = [
@@ -144,8 +142,8 @@ def guardar_json(ruta, data):
 
 def cargar_estado():
     estado = cargar_json(MUSICA_ESTADO_FILE, {})
-    if "ultimo_fondo" in estado and "ultimos_fondos" not in estado: estado["ultimos_fondos"] = [estado.pop("ultimo_fondo")]
     estado.setdefault("ultimos_fondos", []); estado.setdefault("videos", []); estado.setdefault("temas_recientes", [])
+    estado.setdefault("ultima_fecha_largo", None); estado.setdefault("ultimo_video_url", None); estado.setdefault("ultimo_plan", None); estado.setdefault("layouts_usados", [])
     return estado
 
 def parsear_json(texto):
@@ -318,7 +316,6 @@ SIGLAS_INTOCABLES = {"ADN", "ARN", "NASA", "ONU", "IA", "EEUU", "COVID", "VIH", 
 
 def limpiar_titulo(t):
     t = t.strip().strip('"').strip("'"); t = re.sub(r"\s+", " ", t)
-    # POLICÍA DE FECHAS: Eliminamos cualquier año (19xx o 20xx) del título
     t = re.sub(r"\b(19|20)\d{2}\b", "", t)
     t = re.sub(r"\s*[-|–]\s*relato de terror\s*$", "", t, flags=re.I).rstrip(".")
     palabras = t.split(); caps = [w for w in palabras if len(re.sub(r"\W", " ", w)) >= 3 and w.isupper() and w not in SIGLAS_INTOCABLES]
@@ -334,11 +331,8 @@ def puntuar_titulo(t):
     elif n > 95 or n < 25: s -= 8
     else: s -= 2
     s += min(8, sum(1 for g in GANCHOS if g in tl) * 2)
-    
-    # Penalización si se cuela un año (por si las dudas)
     if re.search(r"\b(19|20)\d{2}\b", t): s -= 15
     elif re.search(r"\d", t): s += 3
-        
     if any(p in tl for p in PROHIBIDAS): s -= 8
     if any(tl.startswith(g) for g in GENERICAS): s -= 6
     return s
@@ -359,7 +353,7 @@ def elegir_texto_portada(opciones, titulo):
     for o in opciones or []:
         if not isinstance(o, str): continue
         o = re.sub(r"[^\w¿?¡! ]", "", o).strip().upper()
-        if re.search(r"\b(19|20)\d{2}\b", o): continue # Evitar años en miniatura
+        if re.search(r"\b(19|20)\d{2}\b", o): continue 
         w = o.split()
         if not 1 <= len(w) <= 4: continue
         solape = len({x.lower() for x in w} & pt) / len(w)
@@ -375,7 +369,7 @@ def generar_plan(tema, contexto, estado_mx, sugerencias, titulos_previos, format
     hint = tema.get("elemento_imposible_hint", "")
     if formato_narracion is None: formato_narracion = FORMATOS_NARRACION[0]
     if perfil_narrador is None: perfil_narrador = "persona común"
-    prompt = f"Eres showrunner de TERROR. Guion de ~8-12 min, {NUM_CAPITULOS} capítulos.\nTEMA: {tema['tema']} | ÁNGULO: {tema['angulo']} | LUGAR: {contexto}, {estado_mx}.\n{hint}\nFORMATO: {formato_narracion['nombre'].upper()} {formato_narracion['instruccion']}\nPERFIL: {perfil_narrador}\nBÚSQUEDAS: {sug}\nTÍTULOS YA PUBLICADOS: {prev}\nREGLA ESTRICTA: Genera 8 títulos. NO REPITAS ESTRUCTURAS. PROHIBIDO USAR AÑOS O FECHAS EN LOS TÍTULOS (ej: '2014'). Si el año es importante, solo menciónalo dentro de la historia, no en el título.\nSOLO JSON: {ESQUEMA_PLAN}"
+    prompt = f"Eres showrunner de TERROR. Guion de ~8-12 min, {NUM_CAPITULOS} capítulos.\nTEMA: {tema['tema']} | ÁNGULO: {tema['angulo']} | LUGAR: {contexto}, {estado_mx}.\n{hint}\nFORMATO: {formato_narracion['nombre'].upper()} {formato_narracion['instruccion']}\nPERFIL: {perfil_narrador}\nBÚSQUEDAS: {sug}\nTÍTULOS YA PUBLICADOS: {prev}\nREGLA ESTRICTA: Genera 8 títulos. NO REPITAS ESTRUCTURAS. PROHIBIDO USAR AÑOS O FECHAS EN LOS TÍTULOS (ej: '2014').\nSOLO JSON: {ESQUEMA_PLAN}"
     txt = llm(prompt, temperature=0.95, max_tokens=2400, json_mode=True); plan = parsear_json(txt)
     if not (isinstance(plan.get("titulos"), list) and len(plan["titulos"]) >= 3 and isinstance(plan.get("capitulos"), list) and len(plan["capitulos"]) >= NUM_CAPITULOS and plan.get("gancho") and plan.get("palabras_portada") and plan.get("elemento_imposible")): raise ValueError("plan incompleto")
     return plan
@@ -717,13 +711,13 @@ def dividir_lineas(palabras):
         if mejor is None or m < mejor[0]: mejor = (m, [a, b])
     return mejor[1]
 
-def crear_miniatura_v68(img_rostro_path, texto, salida, estilo=None, forzar_estilo=None):
+def crear_miniatura_v68(img_rostro_path, texto, salida, estilo=None, forzar_estilo=None, forzar_layout=None):
     TW, TH = 1280, 720
     if forzar_estilo:
         match = next((s for s in ESTILOS_IDENTIDAD if s["nombre"] == forzar_estilo), None)
         if match: estilo = match
     estilo = estilo or elegir_estilo_miniatura()
-    layout = random.choice([1, 2, 3, 4])
+    layout = forzar_layout if forzar_layout else random.choice([1, 2, 3, 4])
     font_idx = random.randint(0, len(FONT_URLS)-1)
     try:
         if img_rostro_path and os.path.exists(img_rostro_path):
@@ -738,13 +732,13 @@ def crear_miniatura_v68(img_rostro_path, texto, salida, estilo=None, forzar_esti
         img = ImageEnhance.Contrast(img).enhance(1.35); img = ImageEnhance.Color(img).enhance(1.25); img = ImageEnhance.Sharpness(img).enhance(2.3); img = ImageEnhance.Brightness(img).enhance(1.15)
         grad = Image.new("L", (TW, TH), 0); gd = ImageDraw.Draw(grad)
         
-        if layout == 1: # Texto a la derecha
+        if layout == 1: 
             for x in range(TW): gd.line([(x, 0), (x, TH)], fill=int(200 * max(0, min(1, (x / TW - 0.40) / 0.60))))
-        elif layout == 2: # Texto a la izquierda
+        elif layout == 2: 
             for x in range(TW): gd.line([(x, 0), (x, TH)], fill=int(200 * max(0, min(1, ((TW-x) / TW - 0.40) / 0.60))))
-        elif layout == 3: # Texto abajo
+        elif layout == 3: 
             for y in range(TH): gd.line([(0, y), (TW, y)], fill=int(200 * max(0, min(1, (y / TH - 0.35) / 0.65))))
-        else: # Texto arriba
+        else: 
             for y in range(TH): gd.line([(0, y), (TW, y)], fill=int(200 * max(0, min(1, ((TH-y) / TH - 0.35) / 0.65))))
             
         img = Image.composite(Image.new("RGB", (TW, TH), (0, 0, 0)), img, grad)
@@ -810,10 +804,8 @@ def _sanitizar_tags(tags, max_tags=35, max_chars_tag=45, max_words=6):
     for t in tags or []:
         if not isinstance(t, str): continue
         t = _ascii_tag_yt(t)
-        if not t or t in vistos: continue
-        if len(t) > max_chars_tag: t = " ".join(t.split()[:max_words])
-        if len(t.split()) > max_words or len(t) < 3: continue
-        if re.search(r"\d{3,}", t): continue
+        if not t or t in vistos or len(t) < 3: continue
+        if len(t.split()) > max_words: t = " ".join(t.split()[:max_words])
         vistos.add(t); limpios.append(t)
         if len(limpios) >= max_tags: break
     random.shuffle(limpios); return limpios
@@ -821,14 +813,28 @@ def _sanitizar_tags(tags, max_tags=35, max_chars_tag=45, max_words=6):
 def construir_tags(plan, tema, sugerencias, estado_mx=""):
     nombre_tema = _ascii_tag_yt(tema["tema"].replace("_", " "))
     estado_ascii = _ascii_tag_yt(estado_mx) if estado_mx else ""
-    exactos = list(plan.get("tags", []))[:15]
-    broad = ["terror", "miedo", "horror", "paranormal", "misterio", "relatos de terror", "historias de terror", "documental de terror"]
+    
+    exactos = list(plan.get("tags", []))[:10]
+    broad = ["terror", "miedo", "horror", "paranormal", "misterio", "relatos de terror", "historias de terror", "documental de terror", "testimonio"]
+    
     long_tail = []
     if estado_ascii: long_tail += [f"terror en {estado_ascii}", f"leyendas de {estado_ascii}", f"misterio en {estado_ascii}"]
-    long_tail += [f"historias de terror {nombre_tema}", f"relatos de terror {nombre_tema}", f"que hay en {nombre_tema}", f"el secreto de {nombre_tema}", f"por que nadie sube a {nombre_tema}", f"lo que ocultan en {nombre_tema}", f"peligro en {nombre_tema}", f"{nombre_tema} real", f"caso de {nombre_tema}"]
-    especificos = list(tema["keywords"]); busquedas = list(sugerencias)[:10]
+    
+    oficios = random.sample(OFICIOS, 2)
+    for ofi in oficios: long_tail.append(f"testimonio de {ofi} real")
+    
+    long_tail += [
+        f"historias de terror {nombre_tema}", f"relatos de terror {nombre_tema}", 
+        f"que hay en {nombre_tema}", f"el secreto de {nombre_tema}", 
+        f"por que nadie sube a {nombre_tema}", f"lo que ocultan en {nombre_tema}",
+        f"peligro en {nombre_tema}", f"{nombre_tema} real", f"caso de {nombre_tema}"
+    ]
+    
+    especificos = list(tema["keywords"])
+    busquedas = list(sugerencias)[:10]
+    
     todos = exactos + broad + long_tail + especificos + busquedas
-    return _sanitizar_tags(todos, max_tags=35, max_chars_tag=45, max_words=6)
+    return _sanitizar_tags(todos, max_tags=40, max_chars_tag=50, max_words=7)
 
 def construir_hashtags(tema):
     hs = ["#RelatosDeTerror", "#Terror", "#Paranormal"] + tema.get("hashtags", [])[:2] + ["#Mexico"]
@@ -868,17 +874,6 @@ def generar_comentario_fijado(plan, tema):
     return f"📖 Este relato fue adaptado con asistencia de IA para narrar una leyenda compartida por la comunidad.\n\n{pregunta} Los leo 👇\n\n— El equipo de Sombras 🌙"
 
 # ================= PUBLICACIÓN =================
-def deberia_publicar(estado):
-    ult = estado.get("ultima_publicacion")
-    if not ult: return True
-    try:
-        dt = datetime.fromisoformat(ult)
-        if dt.tzinfo is None: dt = dt.replace(tzinfo=TZ)
-        horas = (datetime.now(TZ) - dt).total_seconds() / 3600; min_horas = INTERVALO_MIN_HORAS * random.uniform(0.85, 1.15)
-        if horas < min_horas: print(f"⏸️ Han pasado {horas:.1f}h (mínimo {min_horas:.1f}h)."); return False
-    except ValueError: pass
-    return True
-
 def proximo_slot():
     ahora = datetime.now(TZ); slot = ahora.replace(hour=HORA_PICO, minute=0, second=0, microsecond=0)
     if slot - ahora < timedelta(minutes=10): slot += timedelta(days=1)
@@ -890,7 +885,7 @@ def subir_video(youtube, ruta, titulo, descripcion, tags, publish_at=None):
     status = {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
     if publish_at: status.update({"privacyStatus": "private", "publishAt": publish_at})
     
-    tags = _sanitizar_tags(tags, max_tags=35, max_chars_tag=45, max_words=6)
+    tags = _sanitizar_tags(tags, max_tags=40, max_chars_tag=50, max_words=7)
     
     body = {"snippet": {"title": titulo[:100], "description": descripcion[:5000], "tags": tags, "categoryId": "24", "defaultLanguage": "es", "defaultAudioLanguage": "es"}, "status": status}
     media = MediaFileUpload(ruta, chunksize=8 * 1024 * 1024, resumable=True, mimetype="video/mp4")
@@ -925,21 +920,52 @@ def extras_post_subida(youtube, vid, miniatura, srt, comentario):
         try: youtube.commentThreads().insert(part="snippet", body={"snippet": {"videoId": vid, "topLevelComment": {"snippet": {"textOriginal": comentario}}}}).execute(); print("✅ Comentario publicado")
         except Exception: pass
 
-def crear_short(segs_orig, plan, fondo, salida="short_final.mp4"):
-    segs = [{**s} for s in segs_orig]; sel, t = [], 0.0
-    for s in segs:
-        if sel and t + s["dur"] > 50: break
-        sel.append(s); t += s["dur"]
-        if t >= 32: break
-    t0 = 0.0
-    for s in sel: s["inicio"] = t0; t0 += s["dur"]
-    t = t0; cta = generar_audio("La historia completa ya está en el canal. Suscríbete.", "cta", "resolucion")
-    escenas = construir_escenas(sel); extras, total = [], t
-    if cta:
-        d = duracion_audio(cta); extras.append(AudioFileClip(cta).set_start(t)); ult = escenas[-1]; escenas.append({**ult, "inicio": t, "dur": d + 0.6, "fade": False}); total = t + d + 0.6
-    audio, _ = mezclar_audio(sel, total, fondo, extras); renderizar(escenas, total, audio, (1080, 1920), salida); return salida
+def generar_short_scripts(plan, tema):
+    puntos_lista = "\n".join(f"- {p.get('titulo','')}: {p.get('resumen','')}" for p in plan.get("puntos", []))
+    prompt = f"""Basándote en este video largo de terror, escribe 2 GUIONES para 2 Shorts DIFERENTES.
+VIDEO LARGO: {plan.get('titulo_short', '')[:80]} | Dato: {plan.get('dato_weird', '')} | Sinopsis: {plan.get('resumen', '')[:250]}
+Puntos: {puntos_lista}
 
-# ================= MAIN =================
+SHORT 1 (Problema/Advertencia): Título máx 55 chars, guion 80-100 palabras, empieza con pattern interrupt.
+SHORT 2 (Solución/Paradoja): Título DIFERENTE, guion 80-100 palabras, revelación final.
+REGLAS: No CTA de suscríbete. Hashtags distintos. NUNCA uses "debes hacer X para curar Y".
+SOLO JSON: {{"short1": {{"titulo": "...", "guion": "...", "hashtags": "#tag1 #tag2"}}, "short2": {{"titulo": "...", "guion": "...", "hashtags": "#tag1 #tag2"}}}}"""
+    try:
+        txt = llm(prompt, temperature=0.95, max_tokens=1500, json_mode=True); data = parsear_json(txt)
+        if not (data.get("short1") and data.get("short2")): raise ValueError("faltan shorts")
+        for k in ("short1", "short2"):
+            if len(data[k]["guion"].split()) < 50: raise ValueError(f"{k} corto")
+        return data
+    except Exception as e: print(f"⚠️ Error shorts: {e}"); return None
+
+def crear_short_con_guion(guion_texto, titulo_short, hashtags_short, fondo, indice, salida):
+    print(f"   📱 Short {indice} guion: {len(guion_texto.split())} palabras")
+    textos = dividir_en_segmentos(guion_texto)
+    if not textos: return None, 0
+    segs = [{"texto": txt, "etapa": "gancho" if i == 0 else ("conclusion" if i == len(textos) - 1 else "desarrollo"), "id": f"sh{indice}_{i}"} for i, txt in enumerate(textos)]
+    segs = sintetizar(segs)
+    if not segs: return None, 0
+    total = construir_timeline(segs)
+    prompts_short = planificar_consultas(segs, {"tema": "short", "angulo": titulo_short})
+    for i, s in enumerate(segs):
+        n_imgs = max(1, round(s["dur_audio"] / SEG_ESCENA)); medios = []
+        for k in range(n_imgs):
+            img_id = f"sh{indice}_{i}_{k}"; pv = prompts_short[i] if i < len(prompts_short) else {"flux": "abstract science", "pexels": "person dark"}
+            ruta = generar_imagen_cloudflare(pv["flux"], img_id) or reutilizar_imagen_flux(img_id) or imagen_fallback_pexels(pv["pexels"], img_id) or imagen_fallback(img_id)
+            medios.append(ruta)
+        s["medios"] = medios
+    
+    fallback_count = sum(1 for s in segs for m in s["medios"] if "gradient" in m); total_imgs = sum(len(s["medios"]) for s in segs)
+    if total_imgs > 0 and (fallback_count / total_imgs) > 0.5: return None, 0
+
+    cta_texto = random.choice(["El video completo con todas las revelaciones está en el canal.", "Esto es solo una parte. La explicación científica completa te espera en el canal."])
+    cta = generar_audio(cta_texto, f"cta_{indice}", "conclusion")
+    escenas = construir_escenas(segs); extras, total_final = [], total
+    if cta:
+        d = duracion_audio(cta); extras.append(AudioFileClip(cta).set_start(total)); ult = escenas[-1]; escenas.append({**ult, "inicio": total, "dur": d + 0.6, "fade": False}); total_final = total + d + 0.6
+    audio, _ = mezclar_audio(segs, total_final, fondo, extras); renderizar(escenas, total_final, audio, (1080, 1920), salida, sufijo=f"_s{indice}"); return salida, total_final
+
+# ================= MAIN Y LÓGICA DE CICLO =================
 def buscar_archivo(nombre):
     for root, _, files in os.walk("."):
         if "/." in root or "\\." in root: continue
@@ -952,7 +978,7 @@ def seleccionar_fondo(estado):
     for f in disp + FONDOS_DISPONIBLES:
         ruta = buscar_archivo(f)
         if ruta: estado["ultimos_fondos"] = (ultimos + [f])[-10:]; print(f"🎵 Fondo: {ruta}"); return ruta
-    print("⚠️ Sin música de fondo"); return None
+    return None
 
 def limpiar_temporales():
     for f in os.listdir("."):
@@ -968,19 +994,40 @@ def verificar_envs():
     return yt
 
 def main():
-    global NUM_CAPITULOS, VOZ_CANAL
     youtube = verificar_envs(); limpiar_temporales(); estado = cargar_estado()
-    if os.getenv("FORCE_PUBLISH") == "true": print("⚡ FORCE_PUBLISH activo")
-    elif not deberia_publicar(estado): sys.exit(0)
+    
+    if os.getenv("FORCE_PUBLISH") == "true": 
+        print("⚡ FORCE_PUBLISH activo (Ignorando ciclo de días)")
+        dias_desde_largo = 99 
+    else:
+        ultima_fecha = estado.get("ultima_fecha_largo")
+        if not ultima_fecha: dias_desde_largo = 99
+        else:
+            fecha_dt = datetime.fromisoformat(ultima_fecha)
+            dias_desde_largo = (datetime.now(TZ) - fecha_dt).days
 
+    es_dia_de_video_largo = (dias_desde_largo >= 2)
+
+    if es_dia_de_video_largo:
+        print("=" * 70)
+        print(f"👻 DÍA 1: VIDEO LARGO + 2 SHORTS (Han pasado {dias_desde_largo} días)")
+        print("=" * 70)
+        ejecutar_video_largo(youtube, estado)
+    else:
+        print("=" * 70)
+        print(f"📱 DÍA 2: SOLO 2 SHORTS (Dirigidos al video del día anterior)")
+        print("=" * 70)
+        ejecutar_solo_shorts(youtube, estado)
+
+def ejecutar_video_largo(youtube, estado):
+    global NUM_CAPITULOS, VOZ_CANAL
     NUM_CAPITULOS = random.choice([3, 4, 4, 5, 5, 6])
     VOZ_CANAL = seleccionar_voz_semana(estado); estilo_semana = seleccionar_estilo_semana(estado)
     
     print("=" * 70)
-    print("👻 SOMBRAS DE MEDIANOCHE - BOT v9.3 ANTI-FECHAS")
+    print(f"👻 SOMBRAS DE MEDIANOCHE - BOT v9.4 (VIDEO LARGO)")
     print(f"📅 {datetime.now(TZ):%Y-%m-%d %H:%M} | 🎤 {VOZ_CANAL['voz']} ({VOZ_CANAL['rate']}, {VOZ_CANAL['tono']}) | 🎬 videos: {USAR_VIDEOS}")
-    print(f"📚 Temas: {len(TEMAS)} | SEG_ESCENA={SEG_ESCENA}s | INTERVALO={INTERVALO_MIN_HORAS}h")
-    print(f"🎯 v9.3: Bloqueo de años en títulos y miniaturas")
+    print(f"📚 Temas: {len(TEMAS)} | SEG_ESCENA={SEG_ESCENA}s")
     print("=" * 70)
 
     actualizar_rendimiento(youtube, estado)
@@ -1079,12 +1126,21 @@ Escribe 400-500 palabras que añadan una revelación final perturbadora. Españo
         img_miniatura = buscar_escena_terror_pexels(tema["contextos"][0])
         if not img_miniatura: img_miniatura = buscar_rostro_terror_pexels(tema["tema"] + " scared face")
 
-    if img_miniatura: miniatura_ok = crear_miniatura_v68(img_miniatura, portada, "miniatura.jpg", forzar_estilo=estilo_semana)
+    # POLICÍA DE LAYOUTS
+    layouts_recientes = estado.get("layouts_usados", [])[-3:]
+    posibles_layouts = [1, 2, 3, 4]
+    for l in layouts_recientes:
+        if l in posibles_layouts and len(posibles_layouts) > 1: posibles_layouts.remove(l)
+    layout_elegido = random.choice(posibles_layouts)
+    font_idx = random.randint(0, 2)
+    
+    if img_miniatura: miniatura_ok = crear_miniatura_v68(img_miniatura, portada, "miniatura.jpg", forzar_estilo=estilo_semana, forzar_layout=layout_elegido)
     if not miniatura_ok and not img_miniatura: 
         img_miniatura = buscar_cuerpo_terror_pexels(tema["tema"])
-        if img_miniatura: miniatura_ok = crear_miniatura_v68(img_miniatura, portada, "miniatura.jpg", forzar_estilo=estilo_semana)
-    if not miniatura_ok: miniatura_ok = crear_miniatura_v68(None, portada, "miniatura.jpg", forzar_estilo=estilo_semana)
+        if img_miniatura: miniatura_ok = crear_miniatura_v68(img_miniatura, portada, "miniatura.jpg", forzar_estilo=estilo_semana, forzar_layout=layout_elegido)
+    if not miniatura_ok: miniatura_ok = crear_miniatura_v68(None, portada, "miniatura.jpg", forzar_estilo=estilo_semana, forzar_layout=layout_elegido)
     miniatura = "miniatura.jpg" if miniatura_ok else None
+    if miniatura_ok: estado["layouts_usados"] = (estado.get("layouts_usados", []) + [layout_elegido])[-10:]
 
     escenas = construir_escenas(segs); audio, _ = mezclar_audio(segs, total, fondo)
     print("🎬 Renderizando video largo..."); renderizar(escenas, total, audio, (W, H), "video_final.mp4")
@@ -1095,31 +1151,64 @@ Escribe 400-500 palabras que añadan una revelación final perturbadora. Españo
     vid = subir_video(youtube, "video_final.mp4", titulo, descripcion, tags, utc_iso(slot) if slot else None)
     comentario = generar_comentario_fijado(plan, tema); extras_post_subida(youtube, vid, miniatura, srt, comentario)
 
+    # GUARDAR ESTADO DEL VIDEO LARGO
+    estado["ultima_fecha_largo"] = datetime.now(TZ).isoformat()
+    estado["ultimo_video_url"] = f"https://youtu.be/{vid}"
+    estado["ultimo_plan"] = plan
+    guardar_json(MUSICA_ESTADO_FILE, estado)
+
     if GENERAR_SHORT:
-        print("📱 Creando Short embudo...")
-        try:
-            short_path = crear_short(segs, plan, fondo, "short_final.mp4")
-            if short_path and os.path.exists(short_path):
-                short_titulo = str(plan.get("titulo_short") or titulo)[:88] + " #Shorts"
-                short_desc = f"{plan.get('titulo_short', titulo)[:100]}\n\n📺 Video completo 👉 https://youtu.be/{vid}\n\n🔔 Suscríbete: {CANAL_LINK}?sub_confirmation=1\n\n#Shorts {hashtags}" + (DISCLOSURE_TEXT if ACTIVAR_DISCLOSURE_IA else "")
-                tags_short = _sanitizar_tags(tags[:12] + ["shorts"]); slot_short = slot + timedelta(hours=2) if slot else None
-                vid_short = subir_video(youtube, short_path, short_titulo, short_desc, tags_short, utc_iso(slot_short) if slot_short else None)
-                if vid_short:
-                    print(f"✅ Short subido: https://youtu.be/{vid_short}")
-                    estado["videos"].append({"id": vid_short, "titulo": short_titulo, "tema": tema["tema"], "tipo": "short", "fecha": datetime.now(TZ).isoformat()})
-        except Exception as e: print(f"❌ Error creando short: {e}")
+        print("📱 Generando 2 shorts para este video nuevo...")
+        shorts_data = generar_short_scripts(plan, tema)
+        if shorts_data:
+            for idx, key in enumerate(("short1", "short2"), start=1):
+                sd = shorts_data.get(key, {})
+                if not sd: continue
+                try:
+                    resultado = crear_short_con_guion(sd["guion"], sd["titulo"], sd.get("hashtags", ""), fondo, idx, f"short_{idx}.mp4")
+                    if resultado and resultado[0]:
+                        t_short = sd["titulo"][:88] + " #Shorts"
+                        d_short = f"{sd['titulo']}\n\n📺 Video completo 👉 https://youtu.be/{vid}\n\n🔔 Suscríbete: {CANAL_LINK}?sub_confirmation=1\n\n#Shorts {sd.get('hashtags', '')}" + (DISCLOSURE_TEXT if ACTIVAR_DISCLOSURE_IA else "")
+                        tags_short = _sanitizar_tags([t.strip().lstrip("#") for t in sd.get("hashtags", "").split() if t.startswith("#")] + ["shorts"])
+                        vid_short = subir_video(youtube, f"short_{idx}.mp4", t_short, d_short, tags_short, None)
+                except Exception as e: print(f"⚠️ Error short {idx}: {e}")
 
     ahora = datetime.now(TZ).isoformat(); guardar_titulo_largo(titulo); guardar_tema(tema["tema"])
     estado["videos"].append({"id": vid, "titulo": titulo, "tema": tema["tema"], "formato": formato["nombre"], "perfil": perfil, "elemento_imposible": plan.get("elemento_imposible"), "estado_mx": estado_mx, "duracion_min": round(total / 60, 1), "voz": VOZ_CANAL["voz"], "estilo_miniatura": estilo_semana, "fecha": ahora})
-    estado["videos"] = estado["videos"][-60:]; estado["temas_recientes"] = (estado["temas_recientes"] + [tema["tema"]])[-6:]; estado["ultima_publicacion"] = ahora
+    estado["videos"] = estado["videos"][-60:]; estado["temas_recientes"] = (estado["temas_recientes"] + [tema["tema"]])[-6:]
+    
+    guardar_json(MUSICA_ESTADO_FILE, estado); limpiar_temporales(); print("🎉 Proceso completo (Día 1).")
 
-    if not estado.get("avatar_audiencia"):
-        avatar_nuevo = generar_avatar_audiencia(plan, tema)
-        if avatar_nuevo: estado["avatar_audiencia"] = avatar_nuevo; print(f"👤 Avatar guardado")
-            
-    if vid and not estado.get("perfil_lock"): bloquear_perfil(estado, formato, perfil, vid)
+def ejecutar_solo_shorts(youtube, estado):
+    plan = estado.get("ultimo_plan")
+    video_url = estado.get("ultimo_video_url")
+    
+    if not plan or not video_url:
+        print("❌ No hay video largo anterior registrado. Abortando shorts.")
+        return
 
-    guardar_json(MUSICA_ESTADO_FILE, estado); limpiar_temporales(); print("🎉 Proceso completo: 1 video largo programado.")
+    print(f"🎯 Usando plan del video anterior: {plan.get('titulo_short', '')[:50]}...")
+    tema = elegir_tema(estado, youtube)
+    fondo = seleccionar_fondo(estado)
+    
+    if GENERAR_SHORT:
+        print("📱 Generando 2 shorts DIRIGIDOS al video de ayer...")
+        shorts_data = generar_short_scripts(plan, tema)
+        if shorts_data:
+            for idx, key in enumerate(("short1", "short2"), start=1):
+                sd = shorts_data.get(key, {})
+                if not sd: continue
+                try:
+                    resultado = crear_short_con_guion(sd["guion"], sd["titulo"], sd.get("hashtags", ""), fondo, idx, f"short_extra_{idx}.mp4")
+                    if resultado and resultado[0]:
+                        t_short = sd["titulo"][:88] + " #Shorts"
+                        d_short = f"{sd['titulo']}\n\n📺 Video completo 👉 {video_url}\n\n🔔 Suscríbete: {CANAL_LINK}?sub_confirmation=1\n\n#Shorts {sd.get('hashtags', '')}" + (DISCLOSURE_TEXT if ACTIVAR_DISCLOSURE_IA else "")
+                        tags_short = _sanitizar_tags([t.strip().lstrip("#") for t in sd.get("hashtags", "").split() if t.startswith("#")] + ["shorts"])
+                        vid_short = subir_video(youtube, f"short_extra_{idx}.mp4", t_short, d_short, tags_short, None)
+                        if vid_short: print(f"✅ Short extra {idx}: https://youtu.be/{vid_short}")
+                except Exception as e: print(f"⚠️ Error short extra {idx}: {e}")
+
+    limpiar_temporales(); print("🎉 Proceso completo (Día 2).")
 
 if __name__ == "__main__":
     try: main()
