@@ -1,12 +1,13 @@
-name: Bot YouTube - Publicación (Modo humano)
+name: Bot YouTube - Publicación (Ciclo 2 Días)
 
 on:
   schedule:
-    - cron: '0 */2 * * *'
+    # Corre todos los días a las 01:00 UTC (19:00 CDMX)
+    - cron: '0 1 * * *'
   workflow_dispatch:
     inputs:
       force_publish:
-        description: 'Ignorar la ventana de 20h y publicar ahora'
+        description: 'Forzar publicación ahora'
         required: false
         default: false
         type: boolean
@@ -39,32 +40,19 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          # ⚡ v2: fuerza un cache nuevo (invalida el viejo sin pytz)
           key: ${{ runner.os }}-pip-v2-${{ hashFiles('requirements.txt') }}
           restore-keys: |
             ${{ runner.os }}-pip-v2-
-            ${{ runner.os }}-pip-
 
       - name: Instalar dependencias del sistema (ffmpeg)
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
 
-      # ⚡ AHORA USA requirements.txt (que sí incluye pytz y gTTS)
       - name: Instalar dependencias de Python
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Verificar instalación
-        run: |
-          python -c "import moviepy; print('moviepy OK')"
-          python -c "from moviepy.editor import ImageClip; print('ImageClip OK')"
-          python -c "import PIL; print('Pillow OK')"
-          python -c "import edge_tts; print('edge-tts OK')"
-          python -c "import json5; print('json5 OK')"
-          python -c "import googleapiclient; print('googleapiclient OK')"
-          python -c "import pytz; print('pytz OK')"
 
       - name: Ejecutar bot
         env:
@@ -77,7 +65,6 @@ jobs:
           GENERAR_SHORT: 'true'
           PROGRAMAR_PICO: 'true'
           HORA_PICO: '19'
-          INTERVALO_MIN_HORAS: '20'
           PYTHONUNBUFFERED: '1'
         run: python bot_youtube.py
 
@@ -89,7 +76,7 @@ jobs:
           git add estado_musica.json titulos_largos_publicados.json temas_shorts.json || true
 
           if git diff --cached --quiet; then
-            echo "✅ No hay cambios en los archivos de estado."
+            echo "✅ No hay cambios en los estados."
             exit 0
           fi
 
@@ -103,16 +90,4 @@ jobs:
             echo "⚠️ Intento $i/5 falló, reintentando en 10s..."
             sleep 10
           done
-          echo "❌ No se pudo hacer push del estado tras 5 intentos"
           exit 1
-
-      - name: Subir logs en caso de fallo
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs-${{ github.run_id }}
-          path: |
-            *.log
-            *.txt
-          retention-days: 7
-          if-no-files-found: ignore
