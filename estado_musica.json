@@ -1,6 +1,5 @@
 {
   "ultimos_fondos": [
-    "Hollow Marrow.mp3",
     "Sunken Dread.mp3",
     "Ash and Marrow.mp3",
     "Sunless Vault.mp3",
@@ -9,7 +8,8 @@
     "Ash and Marrow.mp3",
     "Hollow Marrow.mp3",
     "Sunken Dread.mp3",
-    "Sunless Vault.mp3"
+    "Sunless Vault.mp3",
+    "Ash and Marrow.mp3"
   ],
   "ultima_publicacion_exitosa": "2026-11-15",
   "fecha": "2026-09-18",
@@ -17,12 +17,6 @@
   "dia_descanso": null,
   "ultima_publicacion": "2026-12-02T04:49:46.042606-06:00",
   "videos": [
-    {
-      "id": "7CjHPaiuBRs",
-      "titulo": "Si la IA de Veracruz te habla a las 3:17 AM, NO respondas | Relato de Terror",
-      "tema": "ia_maldita",
-      "fecha": "2026-10-15T08:58:02.329597-06:00"
-    },
     {
       "id": "lMy3YQlchps",
       "titulo": "No contestes si ves 667 en tu pantalla a las 2:14 AM | Relato de Terror",
@@ -510,15 +504,28 @@
       "voz": "es-MX-DaliaNeural",
       "estilo_miniatura": "secreto_naranja",
       "fecha": "2026-12-02T04:49:46.042606-06:00"
+    },
+    {
+      "id": "PN1lVFk3luc",
+      "titulo": "¿Por qué el velador nunca revisa el pasillo cuatro?",
+      "tema": "velador",
+      "formato": "primera_persona",
+      "perfil": "maestro rural",
+      "elemento_imposible": "Las cámaras muestran una figura alta y oscura en el pasillo que no existe en la realidad; al mirar los monitores, la figura levanta la mano y señala al velador.",
+      "estado_mx": "San Luis Potosí",
+      "duracion_min": 12.0,
+      "voz": "es-MX-DaliaNeural",
+      "estilo_miniatura": "shock_cyan",
+      "fecha": "2026-12-04T08:00:57.903584-06:00"
     }
   ],
   "temas_recientes": [
-    "demonios",
     "encuentro_cercano",
     "hotel_embrujado",
     "brujas",
     "llorona",
-    "poltergeist"
+    "poltergeist",
+    "velador"
   ],
   "avatar_audiencia": {
     "edad": "18-35",
@@ -538,5 +545,85 @@
     "perfil": "bombero voluntario de un pueblo pequeño",
     "video_id_ancla": "BR4PHCm2uqM",
     "desde": "2026-11-20T18:04:07.197305-06:00"
-  }
+  },
+  "ultima_fecha_largo": "2026-12-04T07:59:14.622859-06:00",
+  "ultimo_video_url": "https://youtu.be/PN1lVFk3luc",
+  "ultimo_plan": {
+    "titulos": [
+      "El velador del estacionamiento ve lo que las cámaras ocultan",
+      "No mires los monitores a las 3 de la mañana: el pasillo está vacío",
+      "Turno nocturno en San Luis Potosí: lo que graba la cámara no existe",
+      "¿Por qué el velador nunca revisa el pasillo cuatro?",
+      "Las cámaras del estacionamiento muestran a un hombre que no está",
+      "Me contrataron para vigilar un estacionamiento, pero las cámaras vigilan algo más",
+      "El pasillo real está vacío, pero la pantalla muestra una sombra que me llama",
+      "Nadie quiere hacer el turno de noche en este estacionamiento potosino"
+    ],
+    "anio_suceso": 2014,
+    "protagonista": "Héctor",
+    "elemento_imposible": "Las cámaras muestran una figura alta y oscura en el pasillo que no existe en la realidad; al mirar los monitores, la figura levanta la mano y señala al velador.",
+    "gancho": "Héctor, maestro rural, acepta un turno de velador en un estacionamiento de San Luis Potosí. Las cámaras de seguridad muestran a un intruso en el pasillo, pero cuando va a revisar, el pasillo está vacío. La figura solo aparece en la pantalla... y lo saluda.",
+    "resumen": "Héctor, un maestro rural desempleado, consigue trabajo como velador nocturno en un estacionamiento de San Luis Potosí. Durante su primer turno, nota que las cámaras muestran a un hombre alto y oscuro deambulando por el pasillo, pero al ir a ver, no hay nadie. La figura solo existe en los monitores. Conforme pasan las noches, la figura se acerca más a la cámara y comienza a hacer señas. Héctor descubre que el estacionamiento fue construido sobre un antiguo terreno donde se practicaban amarres y que un nahual ronda el lugar. La figura intenta atraparlo a través de las pantallas. Héctor deberá romper el amarre antes de que la figura lo alcance en el mundo real.",
+    "palabras_clave": [
+      "terror",
+      "velador",
+      "cámaras de seguridad",
+      "nahual",
+      "San Luis Potosí"
+    ],
+    "palabras_portada": [
+      "NO MIRES LOS MONITORES",
+      "EL PASAJE VACÍO",
+      "TURNO NOCTURNO"
+    ],
+    "miniatura_escena": "security camera shadow figure",
+    "descripcion_gancho": "Las cámaras muestran a un intruso en el pasillo, pero cuando Héctor va a revisar, no hay nadie. La figura solo existe en la pantalla y lo llama con la mano.",
+    "titulo_short": "El velador que vio lo que las cámaras ocultan",
+    "pregunta_comentario": "¿Aceptarías un turno de velador si las cámaras muestran a alguien que no existe?",
+    "tags": [
+      "terror",
+      "relatos de terror",
+      "velador",
+      "trabajadores nocturnos",
+      "cámaras de seguridad",
+      "nahual",
+      "amarres",
+      "San Luis Potosí",
+      "horror",
+      "primera persona",
+      "turno nocturno",
+      "estacionamiento",
+      "fantasmas",
+      "leyendas mexicanas",
+      "miedo"
+    ],
+    "capitulos": [
+      {
+        "titulo": "Primer turno",
+        "resumen": "Héctor acepta el trabajo de velador nocturno y recibe instrucciones. Le advierten que no mire las cámaras por mucho tiempo."
+      },
+      {
+        "titulo": "La figura",
+        "resumen": "En su primera ronda, Héctor ve en los monitores a un hombre alto y oscuro en el pasillo. Al revisar, no hay nadie."
+      },
+      {
+        "titulo": "Amarre",
+        "resumen": "Héctor investiga el historial del estacionamiento y descubre que se construyó sobre un terreno usado para amarres y rituales de nahual."
+      },
+      {
+        "titulo": "Se acerca",
+        "resumen": "La figura aparece más cerca en cada turno y comienza a hacer señas. Héctor intenta cubrir las cámaras, pero la figura lo sigue en los reflejos."
+      },
+      {
+        "titulo": "Ruptura",
+        "resumen": "Héctor realiza un ritual para romper el amarre. La figura desaparece de las cámaras, pero al final, una nueva cámara muestra a Héctor atrapado en el pasillo."
+      }
+    ],
+    "_formato_instruccion": "Primera persona directa.",
+    "_perfil_narrador": "maestro rural",
+    "_nombre_formato": "primera_persona"
+  },
+  "layouts_usados": [
+    1
+  ]
 }
