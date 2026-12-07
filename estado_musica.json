@@ -1,6 +1,5 @@
 {
   "ultimos_fondos": [
-    "Sunken Dread.mp3",
     "Ash and Marrow.mp3",
     "Sunless Vault.mp3",
     "Black Maw.mp3",
@@ -9,7 +8,8 @@
     "Hollow Marrow.mp3",
     "Sunken Dread.mp3",
     "Sunless Vault.mp3",
-    "Ash and Marrow.mp3"
+    "Ash and Marrow.mp3",
+    "Hollow Marrow.mp3"
   ],
   "ultima_publicacion_exitosa": "2026-11-15",
   "fecha": "2026-09-18",
@@ -17,12 +17,6 @@
   "dia_descanso": null,
   "ultima_publicacion": "2026-12-02T04:49:46.042606-06:00",
   "videos": [
-    {
-      "id": "lMy3YQlchps",
-      "titulo": "No contestes si ves 667 en tu pantalla a las 2:14 AM | Relato de Terror",
-      "tema": "llamada_misteriosa",
-      "fecha": "2026-10-16T08:50:30.343035-06:00"
-    },
     {
       "id": "8UdraiN6Vtw",
       "titulo": "Encontré el origen de una creepypasta en mi vecindario | Relato de Terror",
@@ -517,15 +511,28 @@
       "voz": "es-MX-DaliaNeural",
       "estilo_miniatura": "shock_cyan",
       "fecha": "2026-12-04T08:00:57.903584-06:00"
+    },
+    {
+      "id": "dqVtZmPjmgA",
+      "titulo": "Voces en el llano: nadie te sigue como esa cosa",
+      "tema": "skinwalker",
+      "formato": "testigo",
+      "perfil": "taxista",
+      "elemento_imposible": "Una criatura que imita voces humanas con precisión y se acerca cada noche al taxi",
+      "estado_mx": "Puebla",
+      "duracion_min": 12.0,
+      "voz": "es-MX-DaliaNeural",
+      "estilo_miniatura": "miedo_rojo",
+      "fecha": "2026-12-07T03:51:36.956018-06:00"
     }
   ],
   "temas_recientes": [
-    "encuentro_cercano",
     "hotel_embrujado",
     "brujas",
     "llorona",
     "poltergeist",
-    "velador"
+    "velador",
+    "skinwalker"
   ],
   "avatar_audiencia": {
     "edad": "18-35",
@@ -546,84 +553,85 @@
     "video_id_ancla": "BR4PHCm2uqM",
     "desde": "2026-11-20T18:04:07.197305-06:00"
   },
-  "ultima_fecha_largo": "2026-12-04T07:59:14.622859-06:00",
-  "ultimo_video_url": "https://youtu.be/PN1lVFk3luc",
+  "ultima_fecha_largo": "2026-12-07T03:49:45.728624-06:00",
+  "ultimo_video_url": "https://youtu.be/dqVtZmPjmgA",
   "ultimo_plan": {
     "titulos": [
-      "El velador del estacionamiento ve lo que las cámaras ocultan",
-      "No mires los monitores a las 3 de la mañana: el pasillo está vacío",
-      "Turno nocturno en San Luis Potosí: lo que graba la cámara no existe",
-      "¿Por qué el velador nunca revisa el pasillo cuatro?",
-      "Las cámaras del estacionamiento muestran a un hombre que no está",
-      "Me contrataron para vigilar un estacionamiento, pero las cámaras vigilan algo más",
-      "El pasillo real está vacío, pero la pantalla muestra una sombra que me llama",
-      "Nadie quiere hacer el turno de noche en este estacionamiento potosino"
+      "El taxista que escuchó su nombre en el desierto de Puebla",
+      "Voces en el llano: nadie te sigue como esa cosa",
+      "Por qué los choferes de Puebla no bajan la ventana de noche",
+      "Aullido en el desierto: el pasajero que nunca llegó",
+      "Lo que imita tu voz y acecha entre los matorrales",
+      "Nunca respondas si te llaman del otro lado del camino",
+      "El skinwalker de Puebla que aprendió a hablar como mi esposa",
+      "Cuando el desierto te devuelve tu propia voz, corre"
     ],
     "anio_suceso": 2014,
-    "protagonista": "Héctor",
-    "elemento_imposible": "Las cámaras muestran una figura alta y oscura en el pasillo que no existe en la realidad; al mirar los monitores, la figura levanta la mano y señala al velador.",
-    "gancho": "Héctor, maestro rural, acepta un turno de velador en un estacionamiento de San Luis Potosí. Las cámaras de seguridad muestran a un intruso en el pasillo, pero cuando va a revisar, el pasillo está vacío. La figura solo aparece en la pantalla... y lo saluda.",
-    "resumen": "Héctor, un maestro rural desempleado, consigue trabajo como velador nocturno en un estacionamiento de San Luis Potosí. Durante su primer turno, nota que las cámaras muestran a un hombre alto y oscuro deambulando por el pasillo, pero al ir a ver, no hay nadie. La figura solo existe en los monitores. Conforme pasan las noches, la figura se acerca más a la cámara y comienza a hacer señas. Héctor descubre que el estacionamiento fue construido sobre un antiguo terreno donde se practicaban amarres y que un nahual ronda el lugar. La figura intenta atraparlo a través de las pantallas. Héctor deberá romper el amarre antes de que la figura lo alcance en el mundo real.",
+    "protagonista": "Efraín",
+    "elemento_imposible": "Una criatura que imita voces humanas con precisión y se acerca cada noche al taxi",
+    "gancho": "Cada noche, una voz idéntica a la de su esposa lo llamaba desde el desierto. Al cuarto día, sonó dentro del taxi.",
+    "resumen": "Efraín, taxista nocturno de Puebla, recoge a un pasajero que le pide ir a un rancho abandonado en el desierto. En el camino, una voz empieza a imitar a su esposa desde la oscuridad. La criatura repite frases exactas, con el mismo tono y pausas. Cada noche el auto amanece más cerca del rancho. Efraín descubre que el pasajero nunca existió y que algo lo sigue a casa. El relato es contado por su compañero de turno, quien encuentra el taxi vacío con la grabadora encendida.",
     "palabras_clave": [
-      "terror",
-      "velador",
-      "cámaras de seguridad",
-      "nahual",
-      "San Luis Potosí"
+      "skinwalker Puebla",
+      "taxista nocturno terror",
+      "voces en el desierto",
+      "rancho abandonado",
+      "relato de horror real"
     ],
     "palabras_portada": [
-      "NO MIRES LOS MONITORES",
-      "EL PASAJE VACÍO",
-      "TURNO NOCTURNO"
+      "TE SIGUE",
+      "IMITA TU VOZ",
+      "NO RESPONDAS"
     ],
-    "miniatura_escena": "security camera shadow figure",
-    "descripcion_gancho": "Las cámaras muestran a un intruso en el pasillo, pero cuando Héctor va a revisar, no hay nadie. La figura solo existe en la pantalla y lo llama con la mano.",
-    "titulo_short": "El velador que vio lo que las cámaras ocultan",
-    "pregunta_comentario": "¿Aceptarías un turno de velador si las cámaras muestran a alguien que no existe?",
+    "miniatura_escena": "taxi solo en desierto brumoso",
+    "descripcion_gancho": "Una voz idéntica a la de su esposa lo llamaba desde el desierto.\nCada noche sonaba más cerca del taxi.",
+    "titulo_short": "El skinwalker que imita tu voz en Puebla",
+    "pregunta_comentario": "¿Alguna vez has escuchado una voz conocida en un lugar donde no debería estar?",
     "tags": [
+      "skinwalker",
       "terror",
-      "relatos de terror",
-      "velador",
-      "trabajadores nocturnos",
-      "cámaras de seguridad",
-      "nahual",
-      "amarres",
-      "San Luis Potosí",
-      "horror",
-      "primera persona",
-      "turno nocturno",
-      "estacionamiento",
-      "fantasmas",
-      "leyendas mexicanas",
-      "miedo"
+      "Puebla",
+      "taxista",
+      "desierto",
+      "relato de horror",
+      "voces",
+      "rancho abandonado",
+      "noche",
+      "miedo",
+      "testigo",
+      "paramnesia",
+      "criatura",
+      "bosque",
+      "leyenda"
     ],
     "capitulos": [
       {
-        "titulo": "Primer turno",
-        "resumen": "Héctor acepta el trabajo de velador nocturno y recibe instrucciones. Le advierten que no mire las cámaras por mucho tiempo."
+        "titulo": "El pasajero",
+        "resumen": "Efraín recoge a un hombre en las afueras de Puebla. El tipo pide ir a un rancho en el desierto. Paga de más y no habla."
       },
       {
-        "titulo": "La figura",
-        "resumen": "En su primera ronda, Héctor ve en los monitores a un hombre alto y oscuro en el pasillo. Al revisar, no hay nadie."
+        "titulo": "La voz",
+        "resumen": "En el camino, Efraín escucha la voz de su esposa llamarlo desde los matorrales. Se detiene, pero no hay nadie."
       },
       {
-        "titulo": "Amarre",
-        "resumen": "Héctor investiga el historial del estacionamiento y descubre que se construyó sobre un terreno usado para amarres y rituales de nahual."
+        "titulo": "Cada noche",
+        "resumen": "La voz regresa más cerca del taxi. Efraín revisa la grabadora de seguridad y descubre que el pasajero nunca subió."
       },
       {
-        "titulo": "Se acerca",
-        "resumen": "La figura aparece más cerca en cada turno y comienza a hacer señas. Héctor intenta cubrir las cámaras, pero la figura lo sigue en los reflejos."
+        "titulo": "El rancho",
+        "resumen": "El taxista llega al rancho abandonado. Encuentra cintas viejas con su propia voz imitada. La criatura lo espera."
       },
       {
-        "titulo": "Ruptura",
-        "resumen": "Héctor realiza un ritual para romper el amarre. La figura desaparece de las cámaras, pero al final, una nueva cámara muestra a Héctor atrapado en el pasillo."
+        "titulo": "Testigo",
+        "resumen": "El compañero de turno encuentra el taxi vacío. La grabadora reproduce la voz de Efraín pidiendo ayuda desde el desierto."
       }
     ],
-    "_formato_instruccion": "Primera persona directa.",
-    "_perfil_narrador": "maestro rural",
-    "_nombre_formato": "primera_persona"
+    "_formato_instruccion": "Testigo cuenta lo de otro.",
+    "_perfil_narrador": "taxista",
+    "_nombre_formato": "testigo"
   },
   "layouts_usados": [
-    1
+    1,
+    3
   ]
 }
