@@ -1,13 +1,13 @@
-name: Bot YouTube - Publicación (Ciclo 2 Días)
+name: Bot Sombras - Compilaciones (Ciclo 4 días)
 
 on:
   schedule:
-    # Corre todos los días a las 01:00 UTC (19:00 CDMX)
-    - cron: '0 1 * * *'
+    # 11:00 CDMX = 17:00 UTC. Corre todos los días, el bot decide si toca compilación.
+    - cron: '0 17 * * *'
   workflow_dispatch:
     inputs:
       force_publish:
-        description: 'Forzar publicación ahora'
+        description: 'Forzar compilación ahora'
         required: false
         default: false
         type: boolean
@@ -22,72 +22,44 @@ concurrency:
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-
+    timeout-minutes: 240
     steps:
-      - name: Checkout repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: main
-          fetch-depth: 1
+          fetch-depth: 0
 
-      - name: Configurar Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Cache de pip
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-v2-${{ hashFiles('requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-v2-
-
-      - name: Instalar dependencias del sistema (ffmpeg)
+      - name: Instalar ffmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          sudo apt-get install -y ffmpeg
 
-      - name: Instalar dependencias de Python
-        run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
 
       - name: Ejecutar bot
         env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          YOUTUBE_USER_TOKEN: ${{ secrets.YOUTUBE_USER_TOKEN }}
+          DEEPSEEK_API_KEY:    ${{ secrets.DEEPSEEK_API_KEY }}
+          PEXELS_API_KEY:      ${{ secrets.PEXELS_API_KEY }}
+          YOUTUBE_USER_TOKEN:  ${{ secrets.YOUTUBE_USER_TOKEN }}
           YOUTUBE_PLAYLIST_ID: ${{ secrets.YOUTUBE_PLAYLIST_ID }}
-          FORCE_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.force_publish == true && 'true' || 'false' }}
-          USAR_VIDEOS: 'true'
-          GENERAR_SHORT: 'true'
-          PROGRAMAR_PICO: 'true'
-          HORA_PICO: '19'
-          PYTHONUNBUFFERED: '1'
+          EMAIL_CONTACTO:      ${{ secrets.EMAIL_CONTACTO }}
+          NUM_HISTORIAS:       '5'
+          PALABRAS_POR_HISTORIA: '1100'
+          CICLO_DIAS:          '4'
+          HORA_COMPILACION:    '21'
+          HORA_SHORT:          '14'
+          FORCE_PUBLISH:       ${{ github.event.inputs.force_publish }}
         run: python bot_youtube.py
 
-      - name: Commit y push del estado
-        if: always()
+      - name: Commit estado
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add estado_musica.json titulos_largos_publicados.json temas_shorts.json || true
-
-          if git diff --cached --quiet; then
-            echo "✅ No hay cambios en los estados."
-            exit 0
-          fi
-
-          git commit -m "Actualizar estado [skip ci]"
-
-          for i in 1 2 3 4 5; do
-            if git pull --rebase --autostash origin main && git push origin main; then
-              echo "✅ Push exitoso (intento $i)"
-              exit 0
-            fi
-            echo "⚠️ Intento $i/5 falló, reintentando en 10s..."
-            sleep 10
-          done
-          exit 1
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add estado_musica.json titulos_largos_publicados.json temas_shorts.json
+          git diff --staged --quiet || git commit -m "Actualizar estado [skip ci]"
+          git push
