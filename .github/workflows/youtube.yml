@@ -2,7 +2,7 @@ name: Bot Sombras - Compilaciones (Ciclo 4 días)
 
 on:
   schedule:
-    - cron: '0 17 * * *'   # 11:00 CDMX (5 PM UTC)
+    - cron: '0 17 * * *'   # 11:00 CDMX
   workflow_dispatch:
     inputs:
       force_publish:
@@ -24,36 +24,22 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Instalar ffmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-
-      - name: Instalar dependencias
-        run: pip install -r requirements.txt
-
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
       - name: Ejecutar bot
         env:
-          DEEPSEEK_API_KEY:      ${{ secrets.DEEPSEEK_API_KEY }}
-          PEXELS_API_KEY:        ${{ secrets.PEXELS_API_KEY }}
-          YOUTUBE_USER_TOKEN:    ${{ secrets.YOUTUBE_USER_TOKEN }}
-          EMAIL_CONTACTO:        ${{ secrets.EMAIL_CONTACTO }}
-          NUM_HISTORIAS:         '5'
-          PALABRAS_POR_HISTORIA: '1100'
-          CICLO_DIAS:            '4'
-          HORA_COMPILACION:      '21'
-          HORA_SHORT:            '14'
-          FORCE_PUBLISH:         ${{ github.event.inputs.force_publish }}
+          DEEPSEEK_API_KEY:   ${{ secrets.DEEPSEEK_API_KEY }}
+          PEXELS_API_KEY:     ${{ secrets.PEXELS_API_KEY }}
+          YOUTUBE_USER_TOKEN: ${{ secrets.YOUTUBE_USER_TOKEN }}
+          EMAIL_CONTACTO:     ${{ secrets.EMAIL_CONTACTO }}
+          CICLO_DIAS:         '4'
+          HORA_COMPILACION:   '21'
+          HORA_SHORT:         '14'
+          FORCE_PUBLISH:      ${{ github.event.inputs.force_publish }}
         run: python bot_youtube.py
-
       - name: Commit estado
         run: |
           git config user.name "github-actions"
