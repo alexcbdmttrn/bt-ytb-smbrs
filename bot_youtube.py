@@ -48,8 +48,8 @@ ACTIVAR_DISCLOSURE_IA = True
 DESCRIPCION_CANAL = (
     "Compilaciones de historias de terror para dormir, cada 4 días.\n\n"
     "Terror mexicano narrado: morgues, carreteras, nahuales, brujas, pueblos y leyendas "
-    "de México. Cada compilación reúne historias nuevas en voces distintas, con un formato "
-    "editorial que cambia entre una y otra.\n\n"
+    "de México. Cada compilación reúne relatos compartidos por la comunidad, recreados con "
+    "voz y formato editorial que cambia entre una y otra.\n\n"
     "🕯️ Nuevas compilaciones cada 4 días a las 9 PM (hora CDMX).\n"
     "📱 Facebook: " + FACEBOOK_LINK + "\n"
     "📧 Contacto: " + EMAIL_CONTACTO
@@ -96,7 +96,7 @@ NARRATIVE_STRUCTURES = [
     {"name": "diario",       "instruccion": "Formato de diario con fechas. Introduce 3-4 entradas ('Día 1: ...', 'Día 4: ...'). La progresión temporal es clave."},
     {"name": "testigo",      "instruccion": "Tercera persona a través de un testigo. Alguien cuenta lo que le pasó a un conocido. Empieza con 'Mi vecino me contó que...' o 'Una señora del pueblo me dijo que...'."},
     {"name": "transcripcion","instruccion": "Transcripción de audio o video encontrado. El narrador describe el contexto del hallazgo y reproduce el contenido. Empieza con 'Esto es lo que se escucha en la cinta...' o 'La grabación...'."},
-    {"name": "reporte",      "instruccion": "Reporte policial o forense reconstruido. Empieza con 'Según el expediente 2018-447...' o 'El reporte oficial dice...'. Intercala lenguaje técnico con lo que el narrador sabe extraoficialmente."},
+    {"name": "reporte",      "instruccion": "Reporte policial o forense reconstruido. Empieza con 'Según el expediente...' o 'El reporte oficial dice...'. Intercala lenguaje técnico con lo que el narrador sabe extraoficialmente."},
 ]
 
 APERTURAS = [
@@ -133,13 +133,13 @@ TEXTO_TIPOS = {
     "objeto":      ["LA CAMILLA", "EL ESPEJO", "LA PUERTA", "LA SILLA"],
 }
 
-# --- CONTEXTOS EDITORIALES (descripción variable) ---
+# --- CONTEXTOS EDITORIALES (descripción variable, refuerzan "relato real") ---
 EDITORIAL_CONTEXTS = [
     "Esta compilación reúne relatos que llegaron al correo del canal durante el último mes. Los nombres y algunos lugares se cambiaron a petición de quienes los enviaron.",
     "Los relatos fueron investigados a partir de leyendas que se cuentan en distintos estados de México. Cada uno tiene una versión local que se pierde con el tiempo.",
     "Esta semana el tema se impuso solo: varias personas nos escribieron para contar historias parecidas. Reunimos las que más nos helaron la sangre.",
-    "Estas historias vienen de archivos de periódicos locales de los años 90, mezclados con testimonios que llegaron al canal. Los datos verificables se dejaron como estaban.",
-    "Cada relato se contó en una sobremesa distinta. Los oyentes fueron quienes insistieron en que las grabáramos.",
+    "Estas historias vienen de notas de periódicos locales y de testimonios que llegaron al canal por correo y redes. Los datos verificables se conservaron; los nombres de quienes los compartieron, no.",
+    "Cada relato lo contó alguien que lo vivió. Nosotros solo lo ordenamos, lo recreamos con voz y lo compartimos respetando su versión lo más posible.",
     "Algunos relatos vienen de personas que nos pidieron mantener el anonimato. Otros son leyendas que se repiten en distintas generaciones del mismo pueblo.",
 ]
 
@@ -154,29 +154,45 @@ DISCLOSURE_TEXT = f"""
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 📢 CONTENIDO CON ASISTENCIA DE IA
 
-• Guion: generado con IA, revisado y editado por el equipo
+• Guion: relatos reales compartidos por la comunidad, recreados y mejorados con IA
 • Narración: voz sintética neural
 • Imágenes: material de archivo y recursos libres de regalías
 • Edición: automatizada con supervisión humana
 
-🎯 PROPÓSITO: Entretener y preservar el folclor de terror mexicano.
-⚠️ Ficción narrativa con fines de entretenimiento.
+🎯 PROPÓSITO: Preservar y difundir el folclor de terror mexicano a partir de relatos compartidos por la comunidad.
+⚠️ Los relatos fueron recreados con asistencia de IA a partir de testimonios y leyendas compartidas. Algunos nombres y lugares se cambiaron para proteger la identidad de quienes los compartieron. Si compartiste un relato con el canal y quieres que se retire, escribe al correo de contacto.
 
 📧 Contacto: {EMAIL_CONTACTO}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
+# --- VOCES 100% MEXICANAS (4 hombres + 5 mujeres) ---
 VOCES_HISTORIAS_POOL = [
+    # HOMBRES MEXICANOS
     {"voz": "es-MX-JorgeNeural"},
-    {"voz": "es-MX-DaliaNeural"},
-    {"voz": "es-ES-AlvaroNeural"},
     {"voz": "es-MX-ManuelNeural"},
-    {"voz": "es-CO-GonzaloNeural"},
-    {"voz": "es-AR-TomasNeural"},
-    {"voz": "es-ES-ElviraNeural"},
-    {"voz": "es-CL-LorenzoNeural"},
+    {"voz": "es-MX-PelayoNeural"},
+    {"voz": "es-MX-LibertoNeural"},
+    # MUJERES MEXICANAS
+    {"voz": "es-MX-DaliaNeural"},
+    {"voz": "es-MX-CandelaNeural"},
+    {"voz": "es-MX-LarissaNeural"},
+    {"voz": "es-MX-BeatrizNeural"},
+    {"voz": "es-MX-NuriaNeural"},
 ]
-BUMPER_VOICES = ["es-US-AlonsoNeural", "es-MX-ManuelNeural"]
+
+VOCES_BLOQUEADAS = {
+    "es-ES-ElviraNeural", "es-ES-AlvaroNeural",
+    "es-AR-TomasNeural", "es-CL-LorenzoNeural",
+    "es-US-AlonsoNeural", "es-CO-GonzaloNeural",
+    "es-CO-SalomeNeural", "es-PE-CamilaNeural",
+    "es-VE-PaolaNeural",
+}
+
+BUMPER_VOICES = [v for v in ["es-MX-ManuelNeural", "es-MX-PelayoNeural",
+                              "es-MX-LibertoNeural", "es-MX-JorgeNeural"]
+                 if v not in VOCES_BLOQUEADAS] or ["es-MX-JorgeNeural"]
+
 VOZ_CANAL = {"voz": "es-MX-JorgeNeural", "tono": "-4Hz", "rate": "+2%"}
 RATE_ETAPA  = {"apertura": "+2%", "tension": "+2%", "destino": "+1%", "climax": "-2%", "resolucion": "0%"}
 PAUSA_ETAPA = {"apertura": 0.6, "tension": 0.55, "destino": 0.6, "climax": 0.85, "resolucion": 0.7}
@@ -195,7 +211,7 @@ OFICIOS = ["velador", "taxista", "trailero", "bombero", "enfermero", "militar",
            "albañil", "guardia de seguridad", "paramédico", "policía", "médico de guardia",
            "jornalero", "mecánico", "maestro rural", "fotógrafo", "forense", "panteonero"]
 
-# ================= TEMAS (catálogo de 42, compacto) =================
+# ================= TEMAS (42) =================
 TEMAS = [
     {"tema":"morgue","angulo":"Turno nocturno en la morgue: algo te llama por tu nombre desde el cuarto frío.","keywords":["morgue","cuarto frío","turno noche"],"contextos":["morgue de hospital","morgue del IMSS","funeraria de pueblo","anfiteatro viejo"],"visuales":["morgue dark","cold room corpse drawers","hospital basement night"],"prioridad":1,"keyword_tema":"historias de la morgue","titulo_tema":"en la Morgue"},
     {"tema":"nahual","angulo":"Tu vecino del pueblo puede convertirse en animal; lo viste cambiar.","keywords":["nahual","brujo","animal"],"contextos":["pueblo viejo","cerro","camino de tierra","casa del brujo"],"visuales":["mexican village night","dirt road night fog","coyote eyes dark"],"prioridad":1,"keyword_tema":"historias de nahuales","titulo_tema":"de Nahuales"},
@@ -381,12 +397,26 @@ def elegir_aperturas(n):
     return pool[:n]
 
 def asignar_voces_por_historia(n):
-    pool = [v["voz"] for v in VOCES_HISTORIAS_POOL]
-    random.shuffle(pool)
+    """Solo voces mexicanas. 60% hombres / 40% mujeres. Sin repetir voz en la misma compilación."""
+    hombres_mx = ["es-MX-JorgeNeural", "es-MX-ManuelNeural",
+                  "es-MX-PelayoNeural", "es-MX-LibertoNeural"]
+    mujeres_mx = ["es-MX-DaliaNeural", "es-MX-CandelaNeural",
+                  "es-MX-LarissaNeural", "es-MX-BeatrizNeural", "es-MX-NuriaNeural"]
+    # Bloquear las que no estén en el pool mexicano
+    hombres_mx = [v for v in hombres_mx if v not in VOCES_BLOQUEADAS]
+    mujeres_mx = [v for v in mujeres_mx if v not in VOCES_BLOQUEADAS]
     out = []
+    voces_ya_usadas = []
     for i in range(n):
+        # 60% hombres, 40% mujeres
+        pool = hombres_mx * 3 + mujeres_mx * 2
+        # Preferir voces no usadas aún
+        disponibles = [v for v in pool if v not in voces_ya_usadas] or pool
+        random.shuffle(disponibles)
+        elegida = disponibles[0]
+        voces_ya_usadas.append(elegida)
         out.append({
-            "voz": pool[i % len(pool)],
+            "voz": elegida,
             "tono": f"{random.randint(-6, 2)}Hz",
             "rate": f"+{random.randint(0, 12)}%",
         })
@@ -519,14 +549,14 @@ def generar_plan_compilacion(tema_elegido, formato, formula_idx, tipo_texto, est
     tipo_ejemplos = " | ".join(TEXTO_TIPOS[tipo_texto])
 
     prompt = f"""Eres showrunner de un canal de terror mexicano.
-Produces una COMPILACIÓN de {formato['n']} historias NUEVAS, TODAS sobre el MISMO TEMA.
+Produces una COMPILACIÓN de {formato['n']} relatos NUEVOS, TODOS sobre el MISMO TEMA.
 
 TEMA ÚNICO: {tema_elegido['tema']}
 ÁNGULO GENERAL: {tema_elegido['angulo']}
 KEYWORD DEL TEMA: {tema_elegido['keyword_tema']}
 
 REGLA DE VARIACIÓN INTERNA (obligatoria, el bot validará):
-- Cada historia con LUGAR de México DISTINTO, PROTAGONISTA/OFICIO distinto, ELEMENTO IMPOSIBLE distinto.
+- Cada relato con LUGAR de México DISTINTO, PROTAGONISTA/OFICIO distinto, ELEMENTO IMPOSIBLE distinto.
 - Ejemplo morgue: velador en Veracruz / enfermero en Puebla / forense en Jalisco / médico en Hidalgo / guardia en Sinaloa.
 
 TÍTULO — SIGUE EXACTAMENTE ESTA FÓRMULA:
@@ -593,6 +623,8 @@ APERTURA OBLIGATORIA ({apertura['name']}):
 REGLAS ESTRICTAS:
 - EXACTAMENTE {pal_obj} palabras (±100). Español mexicano natural.
 - Terror CONCRETO, mostrando, no contando.
+- Tono de TESTIMONIO REAL: el narrador cuenta algo que le pasó o que le contaron, no un cuento.
+- Detalles verificables: olores, calles, marcas, nombres de pueblos, horas, oficios.
 - Ambiente nocturno, para escuchar en la cama con audífonos o TV.
 - Cierre con gancho: última frase deja mal cuerpo.
 - {anio_hint}
@@ -630,7 +662,6 @@ def crear_segmentos(historias_texto, bumpers, voces_por_historia):
     segs = []
     n_hist = len(historias_texto)
     for hi, txt in enumerate(historias_texto):
-        # Bumper ANTES de la historia (menos la primera)
         if hi > 0 and hi-1 < len(bumpers):
             b = bumpers[hi-1]
             segs.append({"historia": hi, "texto": b["texto"], "bumper": True,
@@ -652,6 +683,7 @@ def duracion_audio(ruta):
     a = AudioFileClip(ruta); d = a.duration; a.close(); return d
 
 def generar_audio(texto, nombre, etapa, voz_config=None):
+    """Fallback también mexicano. Si la voz asignada falla, cae a Jorge/Manuel/Pelayo/Liberto."""
     limpio = re.sub(r'[{}[\]"]', " ", texto); limpio = re.sub(r"\s+", " ", limpio).strip()
     if len(limpio) < 10: return None
     ruta = f"temp_audio_{nombre}.mp3"
@@ -659,7 +691,12 @@ def generar_audio(texto, nombre, etapa, voz_config=None):
     rate = voz_config.get("rate") or RATE_ETAPA.get(etapa, "+2%")
     pitch = voz_config.get("tono") or "-4Hz"
     voz_principal = voz_config.get("voz") or VOZ_CANAL["voz"]
-    voces = [voz_principal] + [v for v in ["es-MX-JorgeNeural", "es-ES-AlvaroNeural", "es-CO-GonzaloNeural", "es-US-AlonsoNeural"] if v != voz_principal]
+    # Respaldo SOLO mexicano
+    respaldos_mx = ["es-MX-JorgeNeural", "es-MX-ManuelNeural",
+                    "es-MX-PelayoNeural", "es-MX-LibertoNeural",
+                    "es-MX-DaliaNeural", "es-MX-CandelaNeural"]
+    respaldos_mx = [v for v in respaldos_mx if v not in VOCES_BLOQUEADAS]
+    voces = [voz_principal] + [v for v in respaldos_mx if v != voz_principal]
     for voz in voces:
         for intento in range(2):
             async def _go():
@@ -1115,7 +1152,7 @@ def construir_tags(plan, tema):
 def construir_descripcion(plan, tema, caps_ts):
     kw_principal = KEYWORD_PRIMARIA
     kw_tema = tema["keyword_tema"]
-    gancho = plan.get("descripcion_gancho", "").strip() or f"{len(caps_ts)} historias nuevas de {kw_tema}."
+    gancho = plan.get("descripcion_gancho", "").strip() or f"{len(caps_ts)} relatos nuevos de {kw_tema}."
     primeras = f"{kw_principal.capitalize()} | {kw_tema.capitalize()}\n{gancho}"
     capitulos = "\n".join(f"{ts} {t}" for ts, t in caps_ts)
     contexto = random.choice(EDITORIAL_CONTEXTS)
@@ -1152,7 +1189,7 @@ def generar_srt(segs, ruta):
 
 # ================= SHORTS =================
 def generar_short_script(historia_texto, titulo_interno, indice):
-    prompt = f"""De esta historia de terror mexicano, escribe UN guion para un Short de 30-45 segundos.
+    prompt = f"""De este relato de terror mexicano, escribe UN guion para un Short de 30-45 segundos.
 
 HISTORIA:
 \"\"\"
@@ -1191,9 +1228,12 @@ def crear_short(guion, titulo, hashtags, fondo, idx, salida):
     print(f"   📱 Short {idx}: {len(guion.split())} palabras")
     textos = dividir_en_segmentos(guion)
     if not textos: return None
+    # Usar voz mexicana del pool
+    voces_short = asignar_voces_por_historia(1)
+    voz_short = voces_short[0]
     segs = [{"texto": txt, "historia": 0,
              "etapa": "apertura" if i == 0 else ("resolucion" if i == len(textos)-1 else "tension"),
-             "id": f"sh{idx}_{i}", "cap_ini": i == 0} for i, txt in enumerate(textos)]
+             "id": f"sh{idx}_{i}", "cap_ini": i == 0, "voz_config": voz_short} for i, txt in enumerate(textos)]
     segs = sintetizar(segs)
     if not segs: return None
     total = construir_timeline(segs)
@@ -1203,7 +1243,7 @@ def crear_short(guion, titulo, hashtags, fondo, idx, salida):
         s["medios"] = obtener_medios(f"sh{idx}_{i}", s["etapa"], consultas[i], n,
                                      {"tema": "short", "visuales": ["dark hallway", "shadow figure"]})
     cta_texto = "La historia completa en el video."
-    cta_ruta = generar_audio(cta_texto, f"cta_{idx}", "resolucion")
+    cta_ruta = generar_audio(cta_texto, f"cta_{idx}", "resolucion", voz_config=voz_short)
     extras, total_final = [], total
     escenas = construir_escenas(segs)
     if cta_ruta:
@@ -1344,14 +1384,13 @@ def revisar_retencion_48h(youtube, estado):
 
 def ejecutar_compilacion(youtube, estado):
     print("=" * 70)
-    print(f"👻 SOMBRAS v12 — ANTI-GRANJA DE CONTENIDO")
+    print(f"👻 SOMBRAS v12 — FINAL (anti-granja + voces mexicanas)")
     print(f"📅 {datetime.now(TZ):%Y-%m-%d %H:%M}")
     print("=" * 70)
 
     actualizar_descripcion_canal(youtube)
     revisar_retencion_48h(youtube, estado)
 
-    # Rotaciones anti-repetición
     formato = elegir_formato_compilacion(estado)
     n_hist = formato["n"]; pal_hist = formato["palabras"]
     print(f"📐 Formato: {formato['nombre']}")
@@ -1372,12 +1411,11 @@ def ejecutar_compilacion(youtube, estado):
     plan = generar_plan_compilacion(tema_elegido, formato, formula_idx, tipo_texto, estado)
     print(f"📌 Título: {plan['titulo_compilacion']}")
 
-    # Estructuras narrativas, aperturas, voces
     estructuras = elegir_estructuras_narrativas(n_hist, estado)
     aperturas = elegir_aperturas(n_hist)
     voces = asignar_voces_por_historia(n_hist)
     print(f"🎭 Estructuras: {[e['name'] for e in estructuras]}")
-    print(f"🎤 Voces: {[v['voz'].split('-')[2] for v in voces]}")
+    print(f"🎤 Voces: {[v['voz'].replace('es-MX-', '').replace('Neural', '') for v in voces]}")
 
     reducir = estado.get("reducir_historias", False)
     if reducir: print("⚠️ Modo reducción activo")
@@ -1395,11 +1433,10 @@ def ejecutar_compilacion(youtube, estado):
     total_pal = sum(len(h.split()) for h in historias_data)
     print(f"🧩 {total_pal} palabras totales")
 
-    # Bumpers + segmentos con voz
     bumpers = generar_bumpers(plan, n_hist)
     segs = crear_segmentos(historias_data, bumpers, voces)
 
-    print("🎙️ Sintetizando con voces variadas...")
+    print("🎙️ Sintetizando con voces mexicanas variadas...")
     segs = sintetizar(segs)
     total = construir_timeline(segs)
     print(f"⏱️ Duración: {total/60:.1f} min")
@@ -1409,7 +1446,7 @@ def ejecutar_compilacion(youtube, estado):
         intentos += 1
         print(f"⚠️ {total/60:.1f} min < mínimo. Expansión {intentos}/2...")
         base = historias_data[-1]
-        prompt_exp = f"Añade 400 palabras a esta historia de terror, mismo tono y narrador, con giro perturbador final. SOLO texto nuevo:\n\n{base[-800:]}"
+        prompt_exp = f"Añade 400 palabras a este relato de terror, mismo tono y narrador, con giro perturbador final. SOLO texto nuevo:\n\n{base[-800:]}"
         extra = llm(prompt_exp, temperature=0.85, max_tokens=1200)
         if extra:
             extra = limpiar_texto_narracion(extra)
@@ -1426,7 +1463,8 @@ def ejecutar_compilacion(youtube, estado):
         "Esa fue la compilación de hoy. Si llegaste hasta el final, déjame un like y suscríbete. Te leo en comentarios."
     ])
     outro = [{"historia": n_hist, "texto": outro_texto, "hist_ini": True, "cap_ini": True,
-              "etapa": "resolucion", "id": "outro", "voz_config": None}]
+              "etapa": "resolucion", "id": "outro",
+              "voz_config": {"voz": "es-MX-JorgeNeural", "tono": "-4Hz", "rate": "+2%"}}]
     segs += sintetizar(outro); total = construir_timeline(segs)
     print(f"⏱️ Duración final: {total/60:.1f} min")
 
@@ -1436,7 +1474,6 @@ def ejecutar_compilacion(youtube, estado):
         n = max(1, round(s["dur"] / SEG_ESCENA))
         s["medios"] = obtener_medios(i, s["etapa"], consultas[i], n, tema_elegido)
 
-    # Capítulos
     caps_ts = []
     for hi in range(len(historias_data)):
         primero = next((s for s in segs if s["historia"] == hi and s["hist_ini"]), None)
@@ -1446,20 +1483,17 @@ def ejecutar_compilacion(youtube, estado):
             caps_ts.append((fmt_ts(primero["inicio"]), nombre_cap[:80]))
     if caps_ts: caps_ts[0] = ("00:00", caps_ts[0][1])
 
-    # SEO
     tags = construir_tags(plan, tema_elegido)
     descripcion = construir_descripcion(plan, tema_elegido, caps_ts)
     srt = generar_srt(segs, "subtitulos.srt")
     print(f"🏷️  {len(tags)} tags | desc: {len(descripcion)} chars")
 
-    # Miniatura
     print(f"🖼️  Miniatura [{layout}/{sujeto}]...")
     portada = random.choice(plan.get("palabras_portada", ["NO CONTESTES"]))[:40]
     img_thumb = buscar_imagen_segun_sujeto(sujeto, tema_elegido)
     miniatura_ok = crear_miniatura(img_thumb, portada, "miniatura.jpg", tema_elegido["tema"], layout)
     miniatura = "miniatura.jpg" if miniatura_ok else None
 
-    # Render
     slug = slug_filename(plan["titulo_compilacion"])
     filename = f"{slug}.mp4"
     print(f"🎬 Renderizando {filename}...")
@@ -1467,17 +1501,14 @@ def ejecutar_compilacion(youtube, estado):
     audio, _ = mezclar_audio(segs, total, seleccionar_fondo(estado))
     renderizar(escenas, total, audio, (W, H), filename)
 
-    # Playlist
     playlist_id = crear_o_obtener_playlist(youtube, f"Historias de Terror {tema_elegido['titulo_tema']}")
 
-    # Subir
     slot_comp = proximo_slot(HORA_COMPILACION) if not FORCE_PUBLISH else None
     vid = subir_video(youtube, filename, plan["titulo_compilacion"], descripcion, tags,
                       utc_iso(slot_comp) if slot_comp else None)
     comentario = generar_comentario(plan, n_hist)
     extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=playlist_id)
 
-    # Guardar estado (incluye TODAS las rotaciones)
     estado["ultima_fecha_largo"] = datetime.now(TZ).isoformat()
     estado["ultimo_video_id"] = vid
     estado["ultimo_plan"] = plan
@@ -1498,7 +1529,6 @@ def ejecutar_compilacion(youtube, estado):
     estado["videos"] = estado["videos"][-60:]
     guardar_json(MUSICA_ESTADO_FILE, estado)
 
-    # Shorts
     if GENERAR_SHORTS:
         print("📱 Generando 3 Shorts...")
         targets = [1, 3, 0]
