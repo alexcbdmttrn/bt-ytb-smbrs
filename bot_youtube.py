@@ -29,15 +29,14 @@ MUSICA_ESTADO_FILE   = "estado_musica.json"
 TITULOS_LARGOS_FILE  = "titulos_largos_publicados.json"
 PLAYLISTS_CACHE_FILE = "playlists_cache.json"
 
-# Duración por historia validada contra audio real
-DURACION_HISTORIA_MIN_SEG = 540    # 9:00
-DURACION_HISTORIA_MAX_SEG = 720    # 12:00
-DURACION_COMPILACION_MIN  = 2400   # 40 min
-
+DRY_RUN            = os.getenv("DRY_RUN", "false").lower() == "true"
+FORCE_PUBLISH      = os.getenv("FORCE_PUBLISH", "false").lower() == "true"
 CICLO_DIAS         = int(os.getenv("CICLO_DIAS", "4"))
 HORA_COMPILACION   = int(os.getenv("HORA_COMPILACION", "21"))
 HORA_SHORT         = int(os.getenv("HORA_SHORT", "12"))
-FORCE_PUBLISH      = os.getenv("FORCE_PUBLISH", "false").lower() == "true"
+
+DURACION_HISTORIA_MIN_SEG = 540    # 9:00
+DURACION_HISTORIA_MAX_SEG = 720    # 12:00
 
 SEG_MAX_PALABRAS = 55
 SEG_ESCENA       = 18.0
@@ -88,7 +87,6 @@ CATEGORIAS_TEMAS = {
     "cielo_extrano":    ["aliens", "abduccion", "encuentro_cercano", "implante_alien"],
 }
 
-# --- ROTACIÓN NARRATIVA ---
 NARRATIVE_STRUCTURES = [
     {"name": "testimonio",   "instruccion": "Primera persona directa. El narrador es el protagonista. Empieza con una acción o frase del momento."},
     {"name": "carta",        "instruccion": "Formato de carta o mensaje encontrado. El narrador reproduce lo que leyó o recibió."},
@@ -105,7 +103,6 @@ APERTURAS = [
     {"name": "dialogo",     "instruccion": "Empieza con una línea de diálogo entre comillas."},
 ]
 
-# --- FÓRMULAS DE TÍTULO ---
 TITLE_FORMULAS = [
     lambda n, tt, tk: f"{n} Historias de Terror {tt} | Relatos para Dormir",
     lambda n, tt, tk: f"Historias de Terror {tt}: {n} Relatos que No Deberías Escuchar Solo",
@@ -113,7 +110,6 @@ TITLE_FORMULAS = [
     lambda n, tt, tk: f"{n} Historias de Terror Mexicano {tt} | Para Dormir",
 ]
 
-# --- MINIATURA ---
 MINIATURA_LAYOUTS  = ["sujeto_der", "sujeto_der_2", "sujeto_der_3"]
 TEXTO_TIPOS = {
     "advertencia": ["NO CONTESTES", "NO MIRES ATRÁS", "NO ENTRES"],
@@ -122,7 +118,6 @@ TEXTO_TIPOS = {
     "objeto":      ["LA CAMILLA", "EL ESPEJO", "LA PUERTA"],
 }
 
-# --- PÁRRAFOS EDITORIALES ---
 EDITORIAL_CONTEXTS = [
     "Esta compilación reúne relatos que llegaron al correo del canal durante el último mes. Los nombres y algunos lugares se cambiaron a petición de quienes los enviaron.",
     "Los relatos fueron investigados a partir de leyendas que se cuentan en distintos estados de México.",
@@ -155,7 +150,6 @@ DISCLOSURE_TEXT = f"""
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
-# --- VOCES 100% MEXICANAS ---
 VOCES_HISTORIAS_POOL = [
     "es-MX-JorgeNeural", "es-MX-ManuelNeural", "es-MX-PelayoNeural", "es-MX-LibertoNeural",
     "es-MX-DaliaNeural", "es-MX-CandelaNeural", "es-MX-LarissaNeural", "es-MX-BeatrizNeural", "es-MX-NuriaNeural",
@@ -171,7 +165,6 @@ RATE_ETAPA  = {"apertura": "+2%", "tension": "+2%", "destino": "+1%", "climax": 
 PAUSA_ETAPA = {"apertura": 0.6, "tension": 0.55, "destino": 0.6, "climax": 0.85, "resolucion": 0.7}
 PROB_VIDEO  = {"apertura": 0.4, "tension": 0.5, "destino": 0.6, "climax": 0.4, "resolucion": 0.3}
 
-# Blacklist visual — nunca playa, sol, pescadores, turistas
 BLACKLIST_VISUAL = [
     "beach", "sunset", "sunrise", "daylight", "fishermen", "fishing",
     "day sky", "blue sky", "tourists", "children playing", "park sunny",
@@ -190,7 +183,6 @@ OFICIOS = ["velador", "taxista", "trailero", "bombero", "enfermero", "militar",
            "albañil", "guardia de seguridad", "paramédico", "policía", "médico de guardia",
            "jornalero", "mecánico", "maestro rural", "fotógrafo", "forense", "panteonero"]
 
-# ================= TEMAS =================
 TEMAS = [
     {"tema":"morgue","angulo":"Turno nocturno en la morgue: algo te llama por tu nombre desde el cuarto frío.","keywords":["morgue","cuarto frío","turno noche"],"contextos":["morgue de hospital","morgue del IMSS","funeraria de pueblo","anfiteatro viejo"],"visuales":["morgue dark","cold room corpse drawers","hospital basement night"],"prioridad":1,"keyword_tema":"historias de la morgue","titulo_tema":"en la Morgue"},
     {"tema":"nahual","angulo":"Tu vecino del pueblo puede convertirse en animal; lo viste cambiar.","keywords":["nahual","brujo","animal"],"contextos":["pueblo viejo","cerro","camino de tierra"],"visuales":["mexican village night","dirt road night fog","coyote eyes dark"],"prioridad":1,"keyword_tema":"historias de nahuales","titulo_tema":"de Nahuales"},
@@ -364,7 +356,6 @@ def elegir_aperturas(n):
     return pool[:n]
 
 def asignar_voces_por_historia(n):
-    """Voces 100% mexicanas. 60% hombres / 40% mujeres. Sin repetir en la misma compilación."""
     hombres = ["es-MX-JorgeNeural", "es-MX-ManuelNeural", "es-MX-PelayoNeural", "es-MX-LibertoNeural"]
     mujeres = ["es-MX-DaliaNeural", "es-MX-CandelaNeural", "es-MX-LarissaNeural", "es-MX-BeatrizNeural", "es-MX-NuriaNeural"]
     out, usadas = [], []
@@ -474,16 +465,16 @@ def elegir_tema_compilacion(estado):
     elegido = random.choices(opciones, weights=pesos, k=1)[0]
     return next(x for x in TEMAS if x["tema"] == elegido)
 
-# ================= PLAN DE COMPILACIÓN =================
+# ================= PLAN =================
 ESQUEMA_PLAN = """{
  "titulo_compilacion": "titulo exacto",
  "descripcion_gancho": "2 líneas con keyword y gancho",
  "palabras_portada": ["3 opciones de portada"],
- "pregunta_comentario": "pregunta específica para comunidad",
+ "pregunta_comentario": "pregunta específica",
  "tags_extra": ["tags SEO del tema"],
  "historias": [
    {"n": 1, "lugar": "Estado MX", "protagonista": "oficio", "titulo_interno": "2-4 palabras",
-    "elemento_imposible": "detalle", "resumen": "1-2 líneas", "keyword_historia": "keyword SEO específica"}
+    "elemento_imposible": "detalle", "resumen": "1-2 líneas", "keyword_historia": "keyword SEO"}
  ]
 }"""
 
@@ -497,24 +488,24 @@ def generar_plan_compilacion(tema_elegido, n_hist, formula_idx, tipo_texto, esta
 Produces una COMPILACIÓN de {n_hist} relatos NUEVOS, TODOS sobre el MISMO TEMA.
 
 TEMA ÚNICO: {tema_elegido['tema']}
-ÁNGULO GENERAL: {tema_elegido['angulo']}
+ÁNGULO: {tema_elegido['angulo']}
 KEYWORD DEL TEMA: {tema_elegido['keyword_tema']}
 
 REGLA DE VARIACIÓN INTERNA:
 - Cada relato con LUGAR de México DISTINTO, PROTAGONISTA/OFICIO distinto, ELEMENTO IMPOSIBLE distinto.
 
-TÍTULO — SIGUE EXACTAMENTE ESTA FÓRMULA:
+TÍTULO — SIGUE ESTA FÓRMULA:
   {formula_ejemplo}
-- Máximo 70 caracteres. PROHIBIDO años (2014, 2023).
+- Máximo 70 caracteres. PROHIBIDO años.
 - NO repetir: {prev}
 
 TIPO DE TEXTO DE PORTADA: {tipo_texto}
-- Ejemplos válidos: {tipo_ejemplos}
+- Ejemplos: {tipo_ejemplos}
 
 SOLO JSON:
 {ESQUEMA_PLAN}
 
-"historias" debe tener EXACTAMENTE {n_hist} objetos, todos del mismo tema, con variación interna."""
+"historias" debe tener EXACTAMENTE {n_hist} objetos."""
 
     for intento in range(5):
         try:
@@ -524,7 +515,7 @@ SOLO JSON:
             titulo = plan.get("titulo_compilacion", "")
             if not titulo or len(titulo) > 100 or titulo_largo_ya_publicado(titulo):
                 raise ValueError("título inválido/repetido")
-            if re.search(r"\b(19|20)\d{2}\b", titulo): raise ValueError("título tiene año")
+            if re.search(r"\b(19|20)\d{2}\b", titulo): raise ValueError("título con año")
             hs = plan["historias"][:n_hist]
             if len(set(h.get("lugar","") for h in hs)) < n_hist - 1: raise ValueError("lugares repetidos")
             if len(set(h.get("protagonista","") for h in hs)) < max(2, n_hist - 2): raise ValueError("protagonistas poco variados")
@@ -534,7 +525,7 @@ SOLO JSON:
             print(f"⚠️ Plan {intento+1}/5: {e}"); time.sleep(4)
     raise RuntimeError("Plan falló")
 
-# ================= HISTORIAS CON GANCHO 15S =================
+# ================= HISTORIAS =================
 def generar_historia(idx, hist_spec, estructura, apertura, palabra_objetivo, es_fuerte, usados_2014, usados_333, reducir):
     usar_2014 = idx % 3 == 0 and not usados_2014
     usar_333  = idx % 2 == 0 and not usados_333
@@ -554,36 +545,29 @@ OFICIO: {oficio}
 ELEMENTO IMPOSIBLE: {hist_spec.get('elemento_imposible', 'detalle')}
 ÁNGULO: {hist_spec.get('resumen', '')}
 
-ESTRUCTURA NARRATIVA ({estructura['name']}):
-{estructura['instruccion']}
-
-APERTURA ({apertura['name']}):
-{apertura['instruccion']}
+ESTRUCTURA ({estructura['name']}): {estructura['instruccion']}
+APERTURA ({apertura['name']}): {apertura['instruccion']}
 
 ═══════════ APERTURA CRÍTICA (PRIMEROS 15 SEGUNDOS) ═══════════
-- Las PRIMERAS 2 FRASES deben ser un SUSTO ESPECÍFICO con oficio + lugar + evento concreto.
-- PROHIBIDO empezar con: "¿Alguna vez...?", "Bienvenidos a...", "Te voy a contar...",
-  "Imagínate que...", "Érase una vez...", "Todo comenzó cuando...", "En este video...".
+- Las PRIMERAS 2 FRASES: SUSTO ESPECÍFICO con oficio + lugar + evento concreto.
+- PROHIBIDO: "¿Alguna vez...?", "Bienvenidos a...", "Te voy a contar...", "Imagínate que...",
+  "Érase una vez...", "Todo comenzó cuando...", "En este video...".
 - Ejemplo VÁLIDO (no copiar): "En la morgue de Jalisco, el cadáver de la camilla 9 amaneció sentado."
-- La frase 1 debe incluir: OFICIO + LUGAR + EVENTO CONCRETO + (HORA si aplica).
 - Contexto máximo 250 palabras después del susto.
-- Escalada cada 60-90 segundos: algo debe pasar (ruido, luz, puerta, voz, objeto movido).
+- Escalada cada 60-90 segundos.
 
-═══════════ ESTRUCTURA ═══════════
-- Giro a mitad de la historia: reinterpreta lo anterior.
-- Clímax claro con descripción sensorial.
-- Cierre: frase que deje duda.
+ESTRUCTURA:
+- Giro a mitad. Clímax claro. Cierre que deje duda.
 
-═══════════ ESTILO ═══════════
+ESTILO:
 - Primera persona, testimonio directo. Español mexicano natural.
-- Terror MOSTRANDO, no contando.
+- Terror MOSTRANDO, no contando. Detalles sensoriales.
 - Tono de TESTIMONIO REAL, no de cuento.
-- Detalles sensoriales: olor, temperatura, sonido, textura.
-- NO uses "de repente", "de pronto", "sin previo aviso".
+- NO uses "de repente", "de pronto".
 - LONGITUD: EXACTAMENTE {pal_obj} palabras (±100).
 - {anio_hint} | {hora_hint}
 - SOLO texto, sin títulos, sin markdown.
-- 100% nuevo: no reutilices frases ni escenarios del canal.
+- 100% nuevo.
 
 Historia completa:"""
 
@@ -591,7 +575,6 @@ Historia completa:"""
         t = llm(prompt, 0.9, 2600)
         if not t: continue
         t = limpiar_texto_narracion(t)
-        # Validar apertura: no genérica
         primeras = t[:250].lower()
         prohibidas = ["¿alguna vez", "bienvenidos", "te voy a contar", "imagínate",
                       "érase", "todo comenzó", "en este video", "hoy les"]
@@ -602,9 +585,7 @@ Historia completa:"""
             return {"texto": t, "usar_2014": usar_2014, "usar_333": usar_333}
     raise RuntimeError(f"Historia {idx+1} falló")
 
-# ================= REORDENAR POR FUERZA =================
 def ordenar_por_fuerza(historias_data, plan):
-    """Fuerte primero, segunda fuerte al final. Morgue nunca en posición 3."""
     scores = []
     for i, h in enumerate(historias_data):
         spec = plan["historias"][i]
@@ -618,9 +599,9 @@ def ordenar_por_fuerza(historias_data, plan):
         scores.append((i, score))
 
     scores.sort(key=lambda x: x[1], reverse=True)
-    orden = [scores[0][0]]  # primera: más fuerte
-    orden.extend([s[0] for s in scores[1:-1]])  # medias
-    if len(scores) > 1: orden.append(scores[1][0])  # última: segunda fuerte
+    orden = [scores[0][0]]
+    orden.extend([s[0] for s in scores[1:-1]])
+    if len(scores) > 1: orden.append(scores[1][0])
 
     nuevas = [historias_data[i] for i in orden]
     plan["historias"] = [plan["historias"][i] for i in orden]
@@ -705,7 +686,6 @@ def construir_timeline(segs):
         s["inicio"] = t; s["dur"] = s["dur_audio"] + PAUSA_ETAPA.get(s["etapa"], 0.6); t += s["dur"]
     return t
 
-# ================= VALIDAR DURACIONES =================
 def validar_duraciones(segs):
     por_hist = {}
     for s in segs:
@@ -723,7 +703,6 @@ def validar_duraciones(segs):
     return ok, por_hist
 
 def acortar_historia_larga(segs, h_idx, dur_max):
-    """Si una historia excede el máximo, quita segmentos del tercio medio."""
     h_segs = [s for s in segs if s.get("historia") == h_idx]
     otros = [s for s in segs if s.get("historia") != h_idx]
     dur = sum(s.get("dur_audio", 0) for s in h_segs)
@@ -735,7 +714,7 @@ def acortar_historia_larga(segs, h_idx, dur_max):
         dur = sum(s.get("dur_audio", 0) for s in h_segs)
     return otros + h_segs
 
-# ================= PEXELS / IMÁGENES =================
+# ================= PEXELS =================
 POOL, USADOS = [], set()
 
 def pexels_get(url, params, intentos=3):
@@ -776,7 +755,6 @@ def fallback_consultas(tema, etapa):
     return ESCENAS_FALLBACK.get(etapa, ESCENAS_FALLBACK["tension"]) + v
 
 def validar_query_visual(q, oficio="", etapa=""):
-    """Blacklist: playa, sol, pescadores, turistas. Forzar noche + oficio."""
     if any(term in q.lower() for term in BLACKLIST_VISUAL):
         q = f"night {oficio} dark abandoned"
     if "night" not in q.lower() and "dark" not in q.lower():
@@ -947,7 +925,7 @@ def mezclar_audio(segs, total, fondo, extras=()):
     return CompositeAudioClip(capas).set_duration(total), clips
 
 def renderizar(escenas, total, audio, size, salida, textos_overlay=None):
-    """SIN franja IA en video. YouTube Studio ya tiene la etiqueta + descripción lo menciona."""
+    """SIN franja IA en video."""
     render = RenderEscenas(escenas, size, total, textos_overlay=textos_overlay)
     video = VideoClip(render.frame, duration=total).set_audio(audio)
     video.write_videofile(salida, fps=FPS, codec="libx264", audio_codec="aac",
@@ -958,7 +936,7 @@ def renderizar(escenas, total, audio, size, salida, textos_overlay=None):
     render.cerrar(); video.close()
     return salida
 
-# ================= MINIATURA: cara grande derecha, 3 palabras izquierda =================
+# ================= MINIATURA =================
 def obtener_fuente(size, font_idx=0):
     os.makedirs("fonts", exist_ok=True)
     url = FONT_URLS[font_idx % len(FONT_URLS)]
@@ -1012,11 +990,10 @@ def dividir_lineas(palabras):
     return mejor[1]
 
 def crear_miniatura(tema_slug, portada_texto, salida="miniatura.jpg", layout="sujeto_der"):
-    """Cara grande a la derecha, texto máximo 3 palabras a la izquierda, enorme."""
+    """Cara grande derecha, 3 palabras izquierda."""
     TW, TH = 1280, 720
     color = color_por_tema(tema_slug)
     try:
-        # Prioridad: rostro con emoción
         img_path = buscar_rostro_terror(tema_slug) or buscar_escena_terror(tema_slug)
         if img_path and os.path.exists(img_path):
             img = Image.open(img_path).convert("RGB")
@@ -1031,14 +1008,12 @@ def crear_miniatura(tema_slug, portada_texto, salida="miniatura.jpg", layout="su
         img = ImageEnhance.Sharpness(img).enhance(2.0)
         img = ImageEnhance.Brightness(img).enhance(1.1)
 
-        # Gradiente: oscurecer izquierda (texto), derecha visible (cara)
         grad = Image.new("L", (TW, TH), 0); gd = ImageDraw.Draw(grad)
         for x in range(TW):
             v = int(220 * max(0, 1 - (x / (TW * 0.55))))
             gd.line([(x, 0), (x, TH)], fill=v)
         img = Image.composite(Image.new("RGB", (TW, TH), (0, 0, 0)), img, grad).convert("RGBA")
 
-        # Máximo 3 palabras
         palabras = portada_texto.upper().split()[:3]
         lineas = dividir_lineas(palabras)
 
@@ -1063,7 +1038,6 @@ def crear_miniatura(tema_slug, portada_texto, salida="miniatura.jpg", layout="su
             ancho_l = b[2]-b[0]
             x = x_inicio + (max_w - ancho_l) // 2
             yy = y - b[1]
-            # Última palabra en color del tema, resto blanco
             fill = color if i_l == len(lineas)-1 else (255, 255, 255)
             draw.text((x, yy), l, font=font, fill=fill, stroke_width=borde, stroke_fill=(0, 0, 0))
             y += (b[3]-b[1]) + 20
@@ -1076,7 +1050,7 @@ def crear_miniatura(tema_slug, portada_texto, salida="miniatura.jpg", layout="su
     except Exception as e:
         print(f"❌ Miniatura: {e}"); return False
 
-# ================= SEO / TAGS / DESCRIPCIÓN =================
+# ================= SEO =================
 def _ascii_tag(t):
     nfd = unicodedata.normalize('NFD', str(t))
     sin = ''.join(c for c in nfd if unicodedata.category(c) != 'Mn')
@@ -1101,7 +1075,6 @@ def construir_tags(plan, tema):
     tags.extend(tema.get("keywords", []))
     tags += [f"historias de terror {nombre}", f"relatos de {nombre} para dormir", f"testimonios de {nombre}"]
     tags.extend(plan.get("tags_extra", [])[:10])
-    # Verificar <500 chars totales
     total = sum(len(t) for t in tags)
     while total > 480 and len(tags) > 8:
         tags.pop(); total = sum(len(t) for t in tags)
@@ -1125,8 +1098,8 @@ def construir_descripcion(plan, tema, caps_ts, duracion_total):
         f"🔔 Suscríbete: {CANAL_LINK}?sub_confirmation=1",
         f"⏰ CAPÍTULOS\n{capitulos}",
         f"📌 Tema: {kw_tema}",
-        "🌙 Ideal para escuchar antes de dormir, en la cama o en la TV.",
-        "🎙️ Contenido con asistencia de IA. Relatos compartidos por la comunidad, recreados con voz sintética.",
+        "🌙 Ideal para escuchar antes de dormir.",
+        "🎙️ Contenido con asistencia de IA. Relatos compartidos por la comunidad.",
         f"📱 Facebook: {FACEBOOK_LINK}",
         f"📧 Contacto: {EMAIL_CONTACTO}",
         HASHTAGS_FIJOS,
@@ -1160,8 +1133,8 @@ HISTORIA:
 
 REGLAS:
 - 100-130 palabras.
-- PRIMEROS 3 SEGUNDOS: el susto más fuerte (reordenado, no cronológico).
-- PROHIBIDO empezar con contexto, "te voy a contar", "bienvenidos", "imagínate".
+- PRIMEROS 3 SEGUNDOS: el susto más fuerte (reordenado).
+- PROHIBIDO empezar con contexto, "te voy a contar", "bienvenidos".
 - Corta ANTES del desenlace.
 - Al final: "La historia completa está en el video."
 - Título máx 55 caracteres con keyword.
@@ -1195,7 +1168,6 @@ def crear_short(guion, titulo, hashtags, fondo, idx, salida):
         s["medios"] = obtener_medios(f"sh{idx}_{i}", s["etapa"], consultas[i], n,
                                      {"tema": "short", "visuales": ["dark hallway", "shadow figure"]})
 
-    # CTA final hablado + texto
     cta_texto = "Historia completa en la compilación."
     cta_ruta = generar_audio(cta_texto, f"cta_{idx}", "resolucion", voz_config=voz)
     extras, total_final = [], total
@@ -1207,7 +1179,6 @@ def crear_short(guion, titulo, hashtags, fondo, idx, salida):
         escenas.append({**ult, "inicio": total, "dur": d + 0.5, "fade": False})
         total_final = total + d + 0.5
 
-    # Subtítulos QUEMADOS QUE CAMBIAN (chunks de 5 palabras)
     textos_overlay = {}
     for s in segs:
         pal = s["texto"].split()
@@ -1285,7 +1256,7 @@ def extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=Non
             print("✅ Comentario")
         except Exception: pass
 
-# ================= MAIN =================
+# ================= EJECUCIÓN DEL CICLO =================
 def buscar_archivo(nombre):
     for root, _, files in os.walk("."):
         if "/." in root or "\\." in root: continue
@@ -1317,7 +1288,6 @@ def verificar_envs():
     return yt
 
 def generar_comentario(plan, n_hist):
-    """Pregunta específica 1 vs N — genera interacción."""
     if plan.get("pregunta_comentario"):
         preg = plan["pregunta_comentario"]
     else:
@@ -1345,12 +1315,14 @@ def revisar_retencion_48h(youtube, estado):
 def ejecutar_compilacion(youtube, estado):
     print("=" * 70)
     print(f"👻 SOMBRAS v13 | {datetime.now(TZ):%Y-%m-%d %H:%M}")
+    print(f"🧪 DRY_RUN: {DRY_RUN}")
     print("=" * 70)
 
-    actualizar_descripcion_canal(youtube)
-    revisar_retencion_48h(youtube, estado)
+    if not DRY_RUN:
+        actualizar_descripcion_canal(youtube)
+        revisar_retencion_48h(youtube, estado)
 
-    # 1. Tema único + formato
+    # Tema único + formato
     tema = elegir_tema_compilacion(estado)
     n_hist = random.choice([4, 5])
     print(f"🎭 Tema: {tema['tema']} | {n_hist} historias")
@@ -1359,11 +1331,9 @@ def ejecutar_compilacion(youtube, estado):
     tipo_texto = elegir_tipo_texto(estado)
     layout = elegir_layout_miniatura(estado)
 
-    # 2. Plan
     plan = generar_plan_compilacion(tema, n_hist, formula_idx, tipo_texto, estado)
     print(f"📌 Título: {plan['titulo_compilacion']}")
 
-    # 3. Estructuras, aperturas, voces
     estructuras = elegir_estructuras_narrativas(n_hist, estado)
     aperturas = elegir_aperturas(n_hist)
     voces = asignar_voces_por_historia(n_hist)
@@ -1371,9 +1341,7 @@ def ejecutar_compilacion(youtube, estado):
     print(f"🎤 {[v['voz'].replace('es-MX-','').replace('Neural','') for v in voces]}")
 
     reducir = estado.get("reducir_historias", False)
-    if reducir: print("⚠️ Modo reducción")
 
-    # 4. Generar historias (con gancho 15s validado)
     historias_data = []
     usados_2014, usados_333 = False, False
     for i, hist in enumerate(plan["historias"][:n_hist]):
@@ -1385,44 +1353,38 @@ def ejecutar_compilacion(youtube, estado):
         usados_333 = usados_333 or d["usar_333"]
         historias_data.append(d["texto"])
 
-    # 5. Reordenar por fuerza (morgue/fuerte primero)
     historias_data, plan = ordenar_por_fuerza(historias_data, plan)
 
-    # 6. Sintetizar con voces mexicanas
     bumpers = generar_bumpers(plan, n_hist)
     segs = crear_segmentos(historias_data, bumpers, voces)
     print("🎙️ Sintetizando...")
     segs = sintetizar(segs)
 
-    # 7. Validar duración por audio real
     ok, por_hist = validar_duraciones(segs)
     if not ok:
         for h_idx, d in por_hist.items():
             if d > DURACION_HISTORIA_MAX_SEG:
-                print(f"   ✂️ Acortando historia {h_idx+1} ({d/60:.1f} min → 12 min)")
+                print(f"   ✂️ Acortando historia {h_idx+1} ({d/60:.1f} min)")
                 segs = acortar_historia_larga(segs, h_idx, DURACION_HISTORIA_MAX_SEG)
 
     total = construir_timeline(segs)
     print(f"⏱️ Duración: {total/60:.1f} min")
 
-    # 8. Outro español
     outro_textos = [
-        "Y hasta aquí esta compilación. Si te mantuvo despierto, suscríbete. Cuéntame en comentarios cuál te dio más miedo.",
-        "Esa fue la compilación de hoy. Si llegaste hasta el final, déjame un like y suscríbete. Te leo en comentarios.",
+        "Y hasta aquí esta compilación. Si te mantuvo despierto, suscríbete.",
+        "Esa fue la compilación de hoy. Si llegaste hasta el final, déjame un like.",
         "Si esta historia te movió algo, suscríbete. La siguiente compilación ya está lista.",
     ]
     outro = [{"historia": n_hist, "texto": random.choice(outro_textos), "hist_ini": True, "cap_ini": True,
               "etapa": "resolucion", "id": "outro", "voz_config": {"voz": "es-MX-JorgeNeural", "tono": "-4Hz", "rate": "+2%"}}]
     segs += sintetizar(outro); total = construir_timeline(segs)
 
-    # 9. Media contextualizada (night + oficio obligatorio)
     print("🖼️  Media...")
     consultas = planificar_consultas(segs, tema, plan["historias"])
     for i, s in enumerate(segs):
         n = max(1, round(s["dur"] / SEG_ESCENA))
         s["medios"] = obtener_medios(i, s["etapa"], consultas[i], n, tema)
 
-    # 10. Capítulos
     caps_ts = []
     for hi in range(len(historias_data)):
         primero = next((s for s in segs if s["historia"] == hi and s["hist_ini"]), None)
@@ -1432,17 +1394,14 @@ def ejecutar_compilacion(youtube, estado):
             caps_ts.append((fmt_ts(primero["inicio"]), nombre[:80]))
     if caps_ts: caps_ts[0] = ("00:00", caps_ts[0][1])
 
-    # 11. SEO
     tags = construir_tags(plan, tema)
     descripcion = construir_descripcion(plan, tema, caps_ts, total)
     srt = generar_srt(segs, "subtitulos.srt")
 
-    # 12. Miniatura
     portada = random.choice(plan.get("palabras_portada", ["NO CONTESTES"]))[:25]
     print(f"🖼️  Miniatura: '{portada}'")
     miniatura = "miniatura.jpg" if crear_miniatura(tema["tema"], portada, layout=layout) else None
 
-    # 13. Render (SIN franja IA)
     slug = slug_filename(plan["titulo_compilacion"])
     filename = f"{slug}.mp4"
     print(f"🎬 Renderizando {filename}...")
@@ -1450,17 +1409,30 @@ def ejecutar_compilacion(youtube, estado):
     audio, _ = mezclar_audio(segs, total, seleccionar_fondo(estado))
     renderizar(escenas, total, audio, (W, H), filename)
 
-    # 14. Playlist
-    playlist_id = crear_o_obtener_playlist(youtube, f"Historias de Terror {tema['titulo_tema']}")
+    # DRY_RUN: no subir nada
+    if DRY_RUN:
+        print("\n" + "=" * 70)
+        print("🧪 DRY_RUN COMPLETO")
+        print("=" * 70)
+        print(f"Archivo largo:   {filename} ({os.path.getsize(filename)/1024/1024:.1f} MB)")
+        print(f"Miniatura:       {miniatura or 'NO'}")
+        print(f"Subtítulos:      {srt}")
+        print(f"Título:          {plan['titulo_compilacion']}")
+        print(f"Duración:        {total/60:.1f} min")
+        print(f"Tags:            {len(tags)}")
+        print(f"\n✅ Verificado. Para publicar de verdad: dry_run=false y force_publish=false (o true para forzar)")
+        limpiar_temporales()
+        return
 
-    # 15. Subir
+    # Playlist + subir largo
+    playlist_id = crear_o_obtener_playlist(youtube, f"Historias de Terror {tema['titulo_tema']}")
     slot = proximo_slot(HORA_COMPILACION) if not FORCE_PUBLISH else None
     vid = subir_video(youtube, filename, plan["titulo_compilacion"], descripcion, tags,
                       utc_iso(slot) if slot else None)
     comentario = generar_comentario(plan, n_hist)
     extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=playlist_id)
 
-    # 16. Guardar estado
+    # Guardar estado
     estado["ultima_fecha_largo"] = datetime.now(TZ).isoformat()
     estado["ultimo_video_id"] = vid
     estado["historias_usadas"] = (estado.get("historias_usadas", []) + [tema["tema"]])[-20:]
@@ -1472,9 +1444,9 @@ def ejecutar_compilacion(youtube, estado):
     guardar_titulo_largo(plan["titulo_compilacion"])
     guardar_json(MUSICA_ESTADO_FILE, estado)
 
-    # 17. Shorts (misma compilación, programados días 2, 3, 4)
+    # Shorts: programados días +1, +2, +3 a las 12:00
     if GENERAR_SHORTS:
-        print("📱 3 Shorts programados...")
+        print("📱 3 Shorts programados (días 2, 3, 4 del ciclo)...")
         targets = [0, n_hist // 2, n_hist - 1][:3]
         for i, idx in enumerate(targets):
             if idx >= len(historias_data): continue
@@ -1485,40 +1457,86 @@ def ejecutar_compilacion(youtube, estado):
                 res = crear_short(sd["guion"], sd["titulo"], sd.get("hashtags", ""),
                                   seleccionar_fondo(estado), i+1, f"short_{i+1}.mp4")
                 if not res: continue
+
+                # Programar para HOY + (i+1) días a las HORA_SHORT
                 fecha = (datetime.now(TZ) + timedelta(days=i+1)).replace(
                     hour=HORA_SHORT, minute=0, second=0, microsecond=0)
+                if fecha <= datetime.now(TZ):
+                    fecha += timedelta(days=1)
+                print(f"   📅 Short {i+1} programado: {fecha:%Y-%m-%d %H:%M} CDMX")
+
                 tags_s = _sanitizar_tags([t.strip().lstrip("#") for t in sd.get("hashtags", "").split() if t.startswith("#")] + ["shorts"])
                 desc_s = (f"{sd['titulo']}\n\n📺 Compilación completa 👉 https://youtu.be/{vid}\n\n"
                           f"🔔 {CANAL_LINK}?sub_confirmation=1\n\n{sd.get('hashtags','')} #Shorts")
                 v_s = subir_video(youtube, res["ruta"], sd["titulo"][:88] + " #Shorts",
                                   desc_s, tags_s, utc_iso(fecha))
-                # Comentario con link a la compilación
                 try:
                     youtube.commentThreads().insert(part="snippet",
                         body={"snippet": {"videoId": v_s,
                             "topLevelComment": {"snippet": {"textOriginal":
                                 f"📖 Compilación completa aquí: https://youtu.be/{vid}"}}}}).execute()
-                    print(f"✅ Short {i+1}")
+                    print(f"✅ Short {i+1} subido (privado hasta {fecha:%d/%b %H:%M})")
                 except Exception: pass
             except Exception as e:
                 print(f"⚠️ Short {i+1}: {e}")
 
     limpiar_temporales()
     print("🎉 Ciclo completo.")
+    print(f"📅 Próximo largo: {(datetime.now(TZ) + timedelta(days=CICLO_DIAS)):%Y-%m-%d} 11:00 CDMX")
 
+# ================= MAIN CON CICLO 4 DÍAS =================
 def main():
     youtube = verificar_envs()
     limpiar_temporales()
     estado = cargar_estado()
-    if FORCE_PUBLISH:
-        print("⚡ FORCE_PUBLISH"); ejecutar_compilacion(youtube, estado); return
+
+    print(f"🧪 DRY_RUN: {DRY_RUN}")
+
+    # FORCE_PUBLISH: ignora el ciclo, publica inmediato
+    if FORCE_PUBLISH and not DRY_RUN:
+        print("⚡ FORCE_PUBLISH activo → publicando inmediato (ignorando ciclo)")
+        ejecutar_compilacion(youtube, estado)
+        return
+
     ultima = estado.get("ultima_fecha_largo")
-    if ultima:
-        dias = (datetime.now(TZ) - datetime.fromisoformat(ultima)).days
-        if dias < CICLO_DIAS:
-            print(f"⏸️  Día {dias} de {CICLO_DIAS}.")
+
+    # Sin registro previo → primer ciclo
+    if not ultima:
+        print("📅 Sin registro previo → primer ciclo, publicando")
+        ejecutar_compilacion(youtube, estado)
+        return
+
+    # Calcular días transcurridos
+    try:
+        ultima_dt = datetime.fromisoformat(ultima)
+        dias = (datetime.now(TZ) - ultima_dt).days
+        proxima = ultima_dt + timedelta(days=CICLO_DIAS)
+    except Exception:
+        print(f"⚠️ Fecha inválida en estado ({ultima}) → publicando por seguridad")
+        ejecutar_compilacion(youtube, estado)
+        return
+
+    print("─" * 70)
+    print(f"📅 Última compilación:  {ultima_dt:%Y-%m-%d %H:%M}")
+    print(f"📅 Días transcurridos:  {dias} / {CICLO_DIAS}")
+    print(f"📅 Próximo ciclo:       {proxima:%Y-%m-%d %H:%M}")
+    print(f"📱 Shorts del ciclo:    programados días 2, 3, 4 (publishAt)")
+    print("─" * 70)
+
+    # Ciclo NO vencido → no publicar
+    if dias < CICLO_DIAS:
+        faltan = CICLO_DIAS - dias
+        print(f"⏸️  Faltan {faltan} día(s) para el próximo largo.")
+        print(f"    Los Shorts del ciclo anterior salen solos (privados programados).")
+        if not DRY_RUN:
             revisar_retencion_48h(youtube, estado)
-            guardar_json(MUSICA_ESTADO_FILE, estado); return
+            guardar_json(MUSICA_ESTADO_FILE, estado)
+        return
+
+    # Ciclo vencido → toca publicar
+    print(f"✅ Ciclo vencido ({dias} >= {CICLO_DIAS}) → generando nuevo largo + 3 shorts")
+    if DRY_RUN:
+        print("🧪 DRY_RUN: se generarán archivos pero NO se subirá nada.")
     ejecutar_compilacion(youtube, estado)
 
 if __name__ == "__main__":
