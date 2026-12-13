@@ -11,11 +11,6 @@
     "Ash and Marrow.mp3",
     "Hollow Marrow.mp3"
   ],
-  "ultima_publicacion_exitosa": "2026-11-15",
-  "fecha": "2026-09-18",
-  "publicaciones_hoy": 1,
-  "dia_descanso": null,
-  "ultima_publicacion": "2026-12-02T04:49:46.042606-06:00",
   "videos": [
     {
       "id": "8UdraiN6Vtw",
@@ -534,104 +529,22 @@
     "velador",
     "skinwalker"
   ],
-  "avatar_audiencia": {
-    "edad": "18-35",
-    "genero": "ambos",
-    "intereses": [
-      "terror psicológico",
-      "leyendas urbanas",
-      "misterios sobrenaturales",
-      "contenido de creepypasta"
-    ],
-    "dolor": "adrenalina y evasión mediante el morbo de lo inexplicable",
-    "nivel": "casual",
-    "por_que_ve_esto": "Busca una historia corta e inquietante que le provoque escalofríos y ganas de compartirla con amigos."
-  },
-  "perfil_lock": {
-    "formato_nombre": "primera_persona",
-    "perfil": "bombero voluntario de un pueblo pequeño",
-    "video_id_ancla": "BR4PHCm2uqM",
-    "desde": "2026-11-20T18:04:07.197305-06:00"
-  },
-  "ultima_fecha_largo": "2026-12-07T03:49:45.728624-06:00",
-  "ultimo_video_url": "https://youtu.be/dqVtZmPjmgA",
-  "ultimo_plan": {
-    "titulos": [
-      "El taxista que escuchó su nombre en el desierto de Puebla",
-      "Voces en el llano: nadie te sigue como esa cosa",
-      "Por qué los choferes de Puebla no bajan la ventana de noche",
-      "Aullido en el desierto: el pasajero que nunca llegó",
-      "Lo que imita tu voz y acecha entre los matorrales",
-      "Nunca respondas si te llaman del otro lado del camino",
-      "El skinwalker de Puebla que aprendió a hablar como mi esposa",
-      "Cuando el desierto te devuelve tu propia voz, corre"
-    ],
-    "anio_suceso": 2014,
-    "protagonista": "Efraín",
-    "elemento_imposible": "Una criatura que imita voces humanas con precisión y se acerca cada noche al taxi",
-    "gancho": "Cada noche, una voz idéntica a la de su esposa lo llamaba desde el desierto. Al cuarto día, sonó dentro del taxi.",
-    "resumen": "Efraín, taxista nocturno de Puebla, recoge a un pasajero que le pide ir a un rancho abandonado en el desierto. En el camino, una voz empieza a imitar a su esposa desde la oscuridad. La criatura repite frases exactas, con el mismo tono y pausas. Cada noche el auto amanece más cerca del rancho. Efraín descubre que el pasajero nunca existió y que algo lo sigue a casa. El relato es contado por su compañero de turno, quien encuentra el taxi vacío con la grabadora encendida.",
-    "palabras_clave": [
-      "skinwalker Puebla",
-      "taxista nocturno terror",
-      "voces en el desierto",
-      "rancho abandonado",
-      "relato de horror real"
-    ],
-    "palabras_portada": [
-      "TE SIGUE",
-      "IMITA TU VOZ",
-      "NO RESPONDAS"
-    ],
-    "miniatura_escena": "taxi solo en desierto brumoso",
-    "descripcion_gancho": "Una voz idéntica a la de su esposa lo llamaba desde el desierto.\nCada noche sonaba más cerca del taxi.",
-    "titulo_short": "El skinwalker que imita tu voz en Puebla",
-    "pregunta_comentario": "¿Alguna vez has escuchado una voz conocida en un lugar donde no debería estar?",
-    "tags": [
-      "skinwalker",
-      "terror",
-      "Puebla",
-      "taxista",
-      "desierto",
-      "relato de horror",
-      "voces",
-      "rancho abandonado",
-      "noche",
-      "miedo",
-      "testigo",
-      "paramnesia",
-      "criatura",
-      "bosque",
-      "leyenda"
-    ],
-    "capitulos": [
-      {
-        "titulo": "El pasajero",
-        "resumen": "Efraín recoge a un hombre en las afueras de Puebla. El tipo pide ir a un rancho en el desierto. Paga de más y no habla."
-      },
-      {
-        "titulo": "La voz",
-        "resumen": "En el camino, Efraín escucha la voz de su esposa llamarlo desde los matorrales. Se detiene, pero no hay nadie."
-      },
-      {
-        "titulo": "Cada noche",
-        "resumen": "La voz regresa más cerca del taxi. Efraín revisa la grabadora de seguridad y descubre que el pasajero nunca subió."
-      },
-      {
-        "titulo": "El rancho",
-        "resumen": "El taxista llega al rancho abandonado. Encuentra cintas viejas con su propia voz imitada. La criatura lo espera."
-      },
-      {
-        "titulo": "Testigo",
-        "resumen": "El compañero de turno encuentra el taxi vacío. La grabadora reproduce la voz de Efraín pidiendo ayuda desde el desierto."
-      }
-    ],
-    "_formato_instruccion": "Testigo cuenta lo de otro.",
-    "_perfil_narrador": "taxista",
-    "_nombre_formato": "testigo"
-  },
-  "layouts_usados": [
-    1,
-    3
-  ]
+  "historias_usadas": [
+    "hotel_embrujado",
+    "brujas",
+    "llorona",
+    "poltergeist",
+    "velador",
+    "skinwalker"
+  ],
+  "formulas_titulo_usadas": [],
+  "layouts_miniatura": [
+    "sujeto_der",
+    "sujeto_der_2"
+  ],
+  "tipos_texto_usados": [],
+  "estructuras_narrativas_usadas": [],
+  "reducir_historias": false,
+  "ultima_fecha_largo": "2026-12-13T03:49:45.728624-06:00",
+  "ultimo_video_id": "dqVtZmPjmgA"
 }
