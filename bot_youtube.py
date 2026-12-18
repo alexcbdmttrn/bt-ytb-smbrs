@@ -35,10 +35,8 @@ CICLO_DIAS         = int(os.getenv("CICLO_DIAS", "4"))
 HORA_COMPILACION   = int(os.getenv("HORA_COMPILACION", "21"))
 HORA_SHORT         = int(os.getenv("HORA_SHORT", "12"))
 
-# Duración por historia (doc: 9-11 min)
 DURACION_HISTORIA_MIN_SEG = 540   # 9:00
 DURACION_HISTORIA_MAX_SEG = 660   # 11:00
-# Duración total compilación (doc: 40-55 min)
 DURACION_COMPILACION_MIN  = 2400  # 40:00
 DURACION_COMPILACION_MAX  = 3300  # 55:00
 
@@ -69,6 +67,18 @@ KEYWORDS_GENERALES = [
 KEYWORD_PRIMARIA = "historias de terror para dormir"
 HASHTAGS_FIJOS   = "#HistoriasDeTerror #RelatosDeTerror #HistoriasParaDormir #TerrorMexicano #RelatosParanormales"
 
+# --- v15: Tags fuertes ordenados por fuerza (top 8) ---
+TAGS_FUERTES_NICHO = [
+    "historias de terror",
+    "historias de terror para dormir",
+    "relatos de terror",
+    "relatos de terror para dormir",
+    "historias de miedo",
+    "terror mexicano",
+    "relatos paranormales",
+    "historias reales de terror",
+]
+
 COLORES_POR_CATEGORIA = {
     "brujeria_nahual":  (0, 120, 40),
     "muerte_panteon":   (255, 20, 20),
@@ -91,21 +101,14 @@ CATEGORIAS_TEMAS = {
     "cielo_extrano":    ["aliens", "abduccion", "encuentro_cercano", "implante_alien"],
 }
 
-# ===== CAMBIO 3: PRIORIDAD EXPLÍCITA DEL NICHO 2026 =====
+# Prioridad del nicho 2026 (según investigación 17-dic)
 PRIORIDAD_NICHO_2026 = {
-    # Grupo 1 — Morgue/hospital (más fuerte)
     "morgue": 10, "hospital": 10, "sanatorio": 9, "forense": 9, "enfermero": 9,
-    # Grupo 2 — Panteón
     "cementerio": 10,
-    # Grupo 3 — Nahuales y brujas
     "nahual": 8, "brujas": 8, "brujos": 7, "curandero": 7,
-    # Grupo 4 — Taxistas y carretera
     "taxista": 7, "carretera": 7, "trailero": 7,
-    # Grupo 5 — Abuelos y pueblos
     "duendes": 6, "hacienda": 6, "casa_embrujada": 6,
-    # Grupo 6 — Turno de noche
     "velador": 6, "guardia": 6, "bombero": 6,
-    # Secundarios
     "llorona": 5, "leyenda_mexicana": 5, "charro_negro": 5,
     "fantasmas": 4, "poltergeist": 4, "muneca_poseida": 4, "payaso_maldito": 4,
     "hotel_embrujado": 4, "bosque_maldito": 4, "mina_abandonada": 4,
@@ -132,13 +135,8 @@ APERTURAS = [
     {"name": "dialogo",     "instruccion": "Empieza con una línea de diálogo entre comillas."},
 ]
 
-# ===== CAMBIO 1: TÍTULOS CON CURIOSIDAD PRIMERO =====
-# Las fórmulas antiguas (keyword primero) se reemplazan por generadores dinámicos
-# que se construyen con los datos del plan + templates locales.
-
+# --- v15: Layouts de miniatura (uno solo, consistente) ---
 MINIATURA_SUJETOS = ["rostro", "escena", "objeto", "manos"]
-
-# Sujetos específicos por tema (para miniatura global del tema)
 SUJETOS_POR_CATEGORIA = {
     "muerte_panteon":   ["rostro", "escena", "objeto"],
     "trabajo_noche":    ["rostro", "escena", "manos"],
@@ -156,7 +154,13 @@ TEXTO_TIPOS = {
     "objeto":      ["LA CAMILLA", "EL ESPEJO", "LA PUERTA"],
 }
 
-# ===== CAMBIO 5: DETECTOR DE SPOILER =====
+# --- v15: Portadas genéricas prohibidas ---
+PALABRAS_PORTADA_GENERICAS = {
+    "NO MIRES", "CUIDADO", "ALERTA", "PELIGRO", "NO ENTRES",
+    "NO CONTESTES", "PROHIBIDO", "EL SECRETO", "OCULTAN", "NO SUBAS",
+    "NO MIRES ATRÁS",
+}
+
 SPOILER_TERMS = [
     "descubre que", "revela que", "al final", "resulta que",
     "termina con", "muere al", "mata al", "se da cuenta",
@@ -305,10 +309,10 @@ def cargar_estado():
     e.setdefault("historias_usadas", [])
     e.setdefault("formulas_titulo_usadas", [])
     e.setdefault("layouts_miniatura", [])
-    e.setdefault("sujetos_miniatura_usados", [])   # CAMBIO 2
+    e.setdefault("sujetos_miniatura_usados", [])
     e.setdefault("tipos_texto_usados", [])
     e.setdefault("estructuras_narrativas_usadas", [])
-    e.setdefault("metricas_48h", [])                # CAMBIO 6
+    e.setdefault("metricas_48h", [])
     e.setdefault("reducir_historias", False)
     return e
 
@@ -375,22 +379,18 @@ def limpiar_texto_narracion(t):
     return re.sub(r"\s+", " ", t).strip()
 
 # ================= ROTACIONES =================
-def elegir_formula_titulo(estado):
-    """Deprecated en v14 pero mantenido por compatibilidad."""
-    return 0
-
 def elegir_layout_miniatura(estado):
-    layouts = ["sujeto_der", "sujeto_der_2", "sujeto_der_3"]
-    usados = estado.get("layouts_miniatura", [])[-2:]
-    disp = [l for l in layouts if l not in usados] or layouts
-    return random.choice(disp)
+    return "sujeto_der"  # layout consistente
 
 def elegir_sujeto_miniatura(estado, tema_cat):
-    """CAMBIO 2: sujeto distinto al de los últimos 2 videos."""
+    """v15: 70% rostro (mejor CTR), evita repetir en últimos 2."""
     opciones = SUJETOS_POR_CATEGORIA.get(tema_cat, MINIATURA_SUJETOS)
     usados = estado.get("sujetos_miniatura_usados", [])[-2:]
-    disp = [s for s in opciones if s not in usados] or opciones
-    return random.choice(disp)
+    disponibles = [s for s in opciones if s not in usados] or opciones
+
+    pesos_base = {"rostro": 7, "escena": 2, "objeto": 1, "manos": 1}
+    pesos = [pesos_base.get(s, 1) for s in disponibles]
+    return random.choices(disponibles, weights=pesos, k=1)[0]
 
 def elegir_tipo_texto(estado):
     usados = estado.get("tipos_texto_usados", [])[-2:]
@@ -433,7 +433,7 @@ def generar_bumpers(plan, n_hist):
                         "voz_config": {"voz": random.choice(BUMPER_VOICES), "tono": "+2Hz", "rate": "+15%"}})
     return bumpers
 
-# ================= YOUTUBE =================
+# ================= YOUTUBE / HISTORIAL =================
 def titulo_largo_ya_publicado(titulo):
     data = cargar_json(TITULOS_LARGOS_FILE, {"titulos": []})
     n = titulo.lower().strip(); p1 = set(re.findall(r"\w+", n))
@@ -485,46 +485,48 @@ def crear_o_obtener_playlist(youtube, nombre):
         print(f"✅ Playlist: {nombre}"); return r["id"]
     except Exception as e: print(f"⚠️ Playlist {nombre}: {e}"); return None
 
-def analizar_metricas(youtube, video_id):
-    """CAMBIO 6: devuelve CTR, impresiones y retención."""
+def analizar_retencion(youtube, video_id):
+    """Legacy - retención acumulada."""
     try:
-        yta = build("youtubeAnalytics", "v2", credentials=Credentials.from_authorized_user_info(YOUTUBE_USER_TOKEN))
+        yta = build("youtubeAnalytics", "v2",
+                    credentials=Credentials.from_authorized_user_info(YOUTUBE_USER_TOKEN))
         end = datetime.now(timezone.utc).date(); start = end - timedelta(days=2)
-        # CTR + impresiones
-        r = yta.reports().query(ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(),
+        r = yta.reports().query(
+            ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(),
+            metrics="audienceWatchRatio", dimensions="elapsedVideoTimeRatio",
+            filters=f"video=={video_id}").execute()
+        rows = r.get("rows", [])
+        if not rows: return None
+        peor = min(rows, key=lambda x: x[1] if x[1] is not None else 1)
+        return (round(peor[0] * 100), round(peor[1] * 100, 1))
+    except Exception as e:
+        print(f"⚠️ Analytics: {e}"); return None
+
+def analizar_metrics_24h(youtube, video_id):
+    """v15: CTR, impresiones y retención SOLO de las últimas 24h."""
+    try:
+        yta = build("youtubeAnalytics", "v2",
+                    credentials=Credentials.from_authorized_user_info(YOUTUBE_USER_TOKEN))
+        end = datetime.now(timezone.utc).date()
+        start = end - timedelta(days=1)
+        r = yta.reports().query(
+            ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(),
             metrics="impressions,impressionsCtr,averageViewDuration,averageViewPercentage",
             filters=f"video=={video_id}").execute()
         rows = r.get("rows", [])
         if not rows: return None
         imp, ctr, avg_dur, avg_pct = rows[0]
         return {
-            "impresiones": int(imp),
-            "ctr_pct": round(ctr * 100, 2),
-            "duracion_prom_seg": int(avg_dur),
-            "retencion_pct": round(avg_pct * 100, 1),
+            "impresiones_24h": int(imp),
+            "ctr_24h_pct": round(ctr * 100, 2),
+            "duracion_prom_24h_seg": int(avg_dur),
+            "retencion_24h_pct": round(avg_pct * 100, 1),
         }
     except Exception as e:
-        print(f"⚠️ Analytics: {e}"); return None
-
-def decidir_cambio_segun_metricas(estado, youtube):
-    """CAMBIO 6: si CTR < 2.5% tras 5K impresiones, cambiar SOLO miniatura."""
-    ultimo = estado.get("ultimo_video_id")
-    if not ultimo: return None
-    metricas = analizar_metricas(youtube, ultimo)
-    if not metricas: return None
-    print(f"📊 Métricas: {metricas['impresiones']} imp | CTR {metricas['ctr_pct']}% | Ret {metricas['retencion_pct']}%")
-    if metricas["impresiones"] >= 5000 and metricas["ctr_pct"] < 2.5:
-        cambios_previos = next((m for m in estado.get("metricas_48h", [])
-                                if m.get("video_id") == ultimo), {})
-        if not cambios_previos.get("cambio_aplicado"):
-            return {"accion": "cambiar_miniatura", "razon": f"CTR {metricas['ctr_pct']}% < 2.5%", "metricas": metricas}
-        elif cambios_previos.get("cambio_aplicado") == "miniatura":
-            return {"accion": "cambiar_titulo", "razon": "CTR sigue bajo tras miniatura", "metricas": metricas}
-    return None
+        print(f"⚠️ Analytics 24h: {e}"); return None
 
 # ================= ELECCIÓN DE TEMA =================
 def elegir_tema_compilacion(estado):
-    """CAMBIO 3: usa PRIORIDAD_NICHO_2026."""
     ultimos = estado.get("historias_usadas", [])[-5:]
     cats_ultimas = []
     for slug in estado.get("historias_usadas", [])[-2:]:
@@ -540,47 +542,110 @@ def elegir_tema_compilacion(estado):
     elegido = random.choices(opciones, weights=pesos, k=1)[0]
     return next(x for x in TEMAS if x["tema"] == elegido)
 
-# ================= CAMBIO 1: TÍTULOS CURIOSIDAD PRIMERO =================
+# ================= TÍTULOS v15 =================
 def _generar_titulos_candidatos(plan, tema, n_hist):
+    """v15: incluye patrón 'N personas que...' + curiosidad + templates."""
     candidatos = []
-    # 1. Del LLM
+
+    # 1-3. Del LLM (si el plan trajo titulos_candidatos)
+    for t in plan.get("titulos_candidatos", [])[:3]:
+        if isinstance(t, str) and t.strip():
+            candidatos.append({"titulo": t.strip(), "fuente": "llm"})
+
     if plan.get("titulo_compilacion"):
         candidatos.append({"titulo": plan["titulo_compilacion"], "fuente": "llm"})
-    # 2-4. Templates curiosidad-primero con datos del plan
+
+    # 4-8. Templates con datos del plan
     if plan.get("historias"):
         h0 = plan["historias"][0]
         titulo_int = h0.get("titulo_interno", "").strip()
         oficio = h0.get("protagonista", "").strip()
         lugar = h0.get("lugar", "").strip()
+        elemento = h0.get("elemento_imposible", "").strip()
+
+        # Patrón: curiosidad + keyword
         if titulo_int:
             candidatos.append({"titulo": f"{titulo_int} | Historias de Terror para Dormir", "fuente": "curiosidad"})
+
+        # Patrón: "N personas que..."
+        if titulo_int and n_hist >= 3:
+            evento = re.sub(r"^(el|la|los|las|un|una|unos|unas)\s+", "", titulo_int.lower())
+            candidatos.append({
+                "titulo": f"{n_hist} personas que {evento}: Historias de Terror",
+                "fuente": "N_personas"
+            })
+
+        # Patrón: "N [oficio] que..."
+        if oficio and n_hist >= 3:
+            oficio_plural = oficio + ("s" if not oficio.endswith("s") else "")
+            candidatos.append({
+                "titulo": f"{n_hist} {oficio_plural} que vivieron algo imposible | Terror",
+                "fuente": "N_oficio"
+            })
+
+        # Patrón: "Lo que un [oficio] de [lugar]..."
         if oficio and lugar:
-            candidatos.append({"titulo": f"Lo que un {oficio} de {lugar} Escuchó | Historias de Terror", "fuente": "curiosidad"})
+            candidatos.append({
+                "titulo": f"Lo que un {oficio} de {lugar} Escuchó | Historias de Terror",
+                "fuente": "curiosidad"
+            })
+
+        # Patrón: portada específica como título
         if plan.get("palabras_portada"):
             portada = plan["palabras_portada"][0]
-            candidatos.append({"titulo": f"{portada} | Historias de Terror para Dormir", "fuente": "curiosidad"})
-    # 5. Keyword primero (variedad)
-    candidatos.append({"titulo": f"{n_hist} Historias de Terror {tema['titulo_tema']} | Relatos para Dormir", "fuente": "keyword"})
+            candidatos.append({
+                "titulo": f"{portada} | Historias de Terror para Dormir",
+                "fuente": "curiosidad"
+            })
+
+    # 9. Keyword primero (fallback)
+    candidatos.append({
+        "titulo": f"{n_hist} Historias de Terror {tema['titulo_tema']} | Relatos para Dormir",
+        "fuente": "keyword"
+    })
     return candidatos
 
 def _puntuar_titulo(titulo, fuente):
     s = 0
     tl = titulo.lower(); n = len(titulo)
-    if fuente == "curiosidad": s += 5
+
+    # Base según fuente
+    if fuente == "N_personas": s += 8       # v15: máximo bonus
+    elif fuente == "N_oficio": s += 7
+    elif fuente == "curiosidad": s += 6
     elif fuente == "llm":
-        if titulo and titulo[0].isdigit(): s -= 2
-        else: s += 2
+        if titulo and titulo[0].isdigit(): s += 3
+        else: s += 4
+    elif fuente == "keyword": s += 2
+
+    # Keyword presente
     if any(k in tl for k in ["historias de terror", "relatos de terror", "para dormir"]): s += 3
     else: s -= 5
-    if 55 <= n <= 68: s += 3
+
+    # Longitud
+    if 55 <= n <= 70: s += 3
     elif n < 40 or n > 80: s -= 4
+
+    # Años prohibidos
     if re.search(r"\b(19|20)\d{2}\b", titulo): s -= 10
-    if "?" in titulo: s -= 3
+
+    # Preguntas vagas
+    if titulo.count("?") > 1: s -= 3
+
+    # Bonus patrón "N personas que"
+    if re.match(r"^\d+\s+personas\s+que", tl): s += 5
+
+    # Bonus patrón "N [oficio] que"
+    if re.match(r"^\d+\s+\w+\s+que", tl): s += 3
+
+    # Bonus curiosidad específica (número o lugar)
+    if re.search(r"\d", titulo): s += 2
+
     return s
 
 def elegir_titulo_final(plan, tema, n_hist):
     cands = _generar_titulos_candidatos(plan, tema, n_hist)
-    cands = [c for c in cands if not titulo_largo_ya_publicado(c["titulo"])]
+    cands = [c for c in cands if c["titulo"] and not titulo_largo_ya_publicado(c["titulo"])]
     if not cands: raise RuntimeError("Sin títulos válidos")
     for c in cands: c["score"] = _puntuar_titulo(c["titulo"], c["fuente"])
     cands.sort(key=lambda c: c["score"], reverse=True)
@@ -588,13 +653,13 @@ def elegir_titulo_final(plan, tema, n_hist):
     for c in cands[:5]: print(f"   {c['score']:+.1f} [{c['fuente']}] {c['titulo']}")
     return cands[0]["titulo"]
 
-# ================= PLAN =================
+# ================= PLAN v15 =================
 ESQUEMA_PLAN = """{
- "titulo_compilacion": "titulo curiosity-first (<=70 chars)",
+ "titulos_candidatos": ["8 títulos de 45-70 chars. OBLIGATORIO incluir: (1) al menos 1 con 'N personas que [evento específico del tema]' (ej: '5 personas que olvidaron horas de su vida: Historias de terror'); (2) al menos 1 con curiosidad específica (número, hora, lugar como '3:33 AM' o 'Camilla 9'); (3) al menos 1 con 'Lo que [oficio]...'; (4) resto variados. PROHIBIDO años, 'PARADOJA', 'TIERRA', 'UNIVERSO'."],
  "descripcion_gancho": "2 líneas SIN SPOILER",
- "palabras_portada": ["3 opciones de portada NO repetir título"],
+ "palabras_portada": ["3 opciones MAXÚSCULAS. OBLIGATORIO específicas con misterio CONCRETO: (a) número/objeto: 'CAMILLA 9', 'CUARTO 17'; (b) hora: '3:33 AM'; (c) lugar: 'MORGUE', 'VERACRUZ'; (d) pregunta: '¿QUIÉN LLAMA?'. PROHIBIDO: 'NO MIRES', 'CUIDADO', 'ALERTA' (muy genéricas)."],
  "pregunta_comentario": "pregunta específica",
- "tags_extra": ["tags SEO del tema"],
+ "tags_extra": ["2-4 tags SEO específicos"],
  "historias": [
    {"n": 1, "lugar": "Estado MX", "protagonista": "oficio", "titulo_interno": "2-4 palabras",
     "elemento_imposible": "detalle", "resumen": "1-2 líneas", "keyword_historia": "keyword SEO"}
@@ -616,23 +681,21 @@ KEYWORD DEL TEMA: {tema_elegido['keyword_tema']}
 REGLA DE VARIACIÓN INTERNA:
 - Cada relato con LUGAR de México DISTINTO, PROTAGONISTA/OFICIO distinto, ELEMENTO IMPOSIBLE distinto.
 
-TÍTULO — PATRÓN CURIOSIDAD PRIMERO (crítico para CTR):
-- Estructura ganadora: [susto o secreto específico] | [keyword después]
-- Ejemplos válidos (no copiar):
-  * "Lo que se Escucha en el Panteón a las 3 AM | Historias de Terror para Dormir"
-  * "La Camilla 9 de la Morgue Amaneció Vacía | Historias de Terror"
-  * "El Forense de Jalisco Grabó lo que Pasó | Terror para Dormir"
-- PROHIBIDO: títulos genéricos tipo "[N] Historias de Terror [tema]" como única fórmula
-- Máximo 70 caracteres. Sin años. Sin preguntas vagas.
-- NO repetir: {prev}
+TÍTULOS — PATRONES VIRALES OBLIGATORIOS:
+- Los 8 títulos deben mezclar estos patrones:
+  1. "N personas que [evento específico del tema]" → ej: "5 personas que olvidaron horas de su vida: Historias de terror"
+  2. Curiosidad específica (número, hora, lugar) → ej: "La Camilla 9 Amaneció Vacía | Historias de Terror para Dormir"
+  3. "Lo que [oficio] de [lugar]..." → ej: "Lo que un Forense de Jalisco Escuchó | Terror"
+  4. Keyword al inicio → ej: "5 Historias de Terror en la Morgue | Relatos para Dormir"
+- PROHIBIDO: años (2014), "PARADOJA", "TIERRA", "UNIVERSO", preguntas vagas.
+- NO repetir títulos ya publicados: {prev}
 
 DESCRIPCIÓN GANCHO (sin spoiler):
-- La descripcion_gancho NO debe revelar cómo termina la historia.
-- Solo el hook inicial: qué pasó, no el desenlace.
+- NO debe revelar cómo termina.
 - PROHIBIDO: "descubre que", "resulta que", "al final", "muere", "revela".
 
 TIPO DE TEXTO DE PORTADA: {tipo_texto}
-- Ejemplos válidos: {tipo_ejemplos}
+- Ejemplos: {tipo_ejemplos}
 - La portada NO debe repetir 2+ palabras del título.
 
 SOLO JSON:
@@ -642,7 +705,7 @@ SOLO JSON:
 
     for intento in range(5):
         try:
-            plan = parsear_json(llm(prompt, 0.9, 2400, json_mode=True))
+            plan = parsear_json(llm(prompt, 0.9, 2600, json_mode=True))
             if not isinstance(plan.get("historias"), list) or len(plan["historias"]) < n_hist:
                 raise ValueError("faltan historias")
             hs = plan["historias"][:n_hist]
@@ -1050,6 +1113,7 @@ def mezclar_audio(segs, total, fondo, extras=()):
     return CompositeAudioClip(capas).set_duration(total), clips
 
 def renderizar(escenas, total, audio, size, salida, textos_overlay=None):
+    """Sin franja IA en video."""
     render = RenderEscenas(escenas, size, total, textos_overlay=textos_overlay)
     video = VideoClip(render.frame, duration=total).set_audio(audio)
     video.write_videofile(salida, fps=FPS, codec="libx264", audio_codec="aac",
@@ -1060,7 +1124,7 @@ def renderizar(escenas, total, audio, size, salida, textos_overlay=None):
     render.cerrar(); video.close()
     return salida
 
-# ================= MINIATURA =================
+# ================= MINIATURA v15 VIRAL =================
 def obtener_fuente(size, font_idx=0):
     os.makedirs("fonts", exist_ok=True)
     url = FONT_URLS[font_idx % len(FONT_URLS)]
@@ -1079,20 +1143,29 @@ def obtener_fuente(size, font_idx=0):
 def _buscar_pexels_generico(queries, prefijo):
     if not PEXELS_API_KEY: return None
     random.shuffle(queries)
-    for q in queries[:4]:
+    for q in queries[:5]:
         try:
             data = pexels_get("https://api.pexels.com/v1/search",
-                              {"query": q, "orientation": "landscape", "size": "large", "per_page": 8, "page": 1})
+                              {"query": q, "orientation": "landscape", "size": "large", "per_page": 10, "page": 1})
             fotos = (data or {}).get("photos", [])
             if not fotos: continue
-            cand = [f for f in fotos if f["src"]["large2x"] not in USADOS]
+            cand = [f for f in fotos if f["src"]["large2x"] not in USADOS and f.get("width", 0) > 900]
             if not cand: continue
-            f = random.choice(cand[:4])
+            f = random.choice(cand[:5])
             ruta = f"{prefijo}_{random.randint(1000,9999)}.jpg"
             if descargar(f["src"]["large2x"], ruta, 15 * 1024 * 1024):
                 USADOS.add(f["src"]["large2x"]); return ruta
         except Exception: pass
     return None
+
+def buscar_rostro_terror_fuerte(qb=""):
+    """v15: cara con emoción FUERTE - mejor CTR."""
+    qs = ["terrified woman face dark night", "screaming person dark horror",
+          "shocked face closeup portrait night", "frightened eyes closeup dark",
+          "scared man horror face night", "nightmare face portrait dark",
+          "panic attack face closeup", "wide eyes fear closeup"]
+    if qb: qs = [qb + " terrified face night"] + qs
+    return _buscar_pexels_generico(qs, "temp_thumb_cara")
 
 def buscar_rostro_terror(qb=""):
     qs = ["terrified man face dark", "scared woman portrait dark", "horrified man face closeup", "shocked face dark horror"]
@@ -1124,34 +1197,48 @@ def dividir_lineas(palabras):
     return mejor[1]
 
 def _validar_portada_no_repite_titulo(portada, titulo):
-    """CAMBIO 2: portada no debe compartir >=2 palabras con el título."""
     pt = set(re.findall(r"\w+", portada.lower()))
     tt = set(re.findall(r"\w+", titulo.lower()))
     return len(pt & tt) < 2
 
+def _portada_es_especifica(texto):
+    """v15: portada con misterio CONCRETO (número, hora, lugar, pregunta)."""
+    up = texto.strip().upper()
+    if up in PALABRAS_PORTADA_GENERICAS: return False
+    if re.search(r"\d", up): return True
+    if "?" in up or "¿" in up: return True
+    if any(len(w) > 3 and w.isupper() for w in up.split()): return True
+    return False
+
 def _elegir_portada_valida(palabras_portada, titulo):
-    """Itera hasta encontrar una portada que no repita el título."""
+    """v15: solo acepta portadas específicas + no repetir título."""
     for p in palabras_portada or []:
-        if isinstance(p, str) and p.strip() and _validar_portada_no_repite_titulo(p, titulo):
+        if not isinstance(p, str) or not p.strip(): continue
+        if not _portada_es_especifica(p): continue
+        if not _validar_portada_no_repite_titulo(p, titulo): continue
+        return p.strip()[:25]
+    for p in palabras_portada or []:
+        if isinstance(p, str) and p.strip():
             return p.strip()[:25]
-    return (palabras_portada[0] if palabras_portada else "NO MIRES")[:25]
+    return "3:33 AM"
 
 def crear_miniatura(tema_slug, portada_texto, sujeto, salida="miniatura.jpg", layout="sujeto_der"):
-    """Cara/escena grande derecha, 3 palabras izquierda, sujeto rotativo."""
+    """v15: VIRAL - cara grande + contraste extremo + highlight amarillo + texto específico."""
     TW, TH = 1280, 720
     color = color_por_tema(tema_slug)
     try:
-        # CAMBIO 2: elegir imagen según sujeto
+        # 1) Imagen según sujeto (prioriza rostro con emoción)
         if sujeto == "rostro":
-            img_path = buscar_rostro_terror(tema_slug) or buscar_escena_terror(tema_slug)
+            img_path = (buscar_rostro_terror_fuerte(tema_slug) or
+                        buscar_rostro_terror(tema_slug) or buscar_escena_terror(tema_slug))
         elif sujeto == "escena":
-            img_path = buscar_escena_terror(tema_slug) or buscar_rostro_terror(tema_slug)
+            img_path = buscar_escena_terror(tema_slug) or buscar_rostro_terror_fuerte(tema_slug)
         elif sujeto == "objeto":
             img_path = buscar_objeto_terror(tema_slug) or buscar_escena_terror(tema_slug)
         elif sujeto == "manos":
-            img_path = buscar_manos_terror(tema_slug) or buscar_rostro_terror(tema_slug)
+            img_path = buscar_manos_terror(tema_slug) or buscar_rostro_terror_fuerte(tema_slug)
         else:
-            img_path = buscar_rostro_terror(tema_slug) or buscar_escena_terror(tema_slug)
+            img_path = buscar_rostro_terror_fuerte(tema_slug) or buscar_rostro_terror(tema_slug)
 
         if img_path and os.path.exists(img_path):
             img = Image.open(img_path).convert("RGB")
@@ -1161,60 +1248,77 @@ def crear_miniatura(tema_slug, portada_texto, sujeto, salida="miniatura.jpg", la
             for y in range(TH):
                 c = (int(5 + 20*y/TH), int(10 + 25*y/TH), int(20 + 35*y/TH))
                 ImageDraw.Draw(img).line([(0, y), (TW, y)], fill=c)
-        img = ImageEnhance.Contrast(img).enhance(1.4)
-        img = ImageEnhance.Color(img).enhance(1.2)
-        img = ImageEnhance.Sharpness(img).enhance(2.0)
-        img = ImageEnhance.Brightness(img).enhance(1.1)
 
-        grad = Image.new("L", (TW, TH), 0); gd = ImageDraw.Draw(grad)
+        # 2) Post-proceso agresivo
+        img = ImageEnhance.Contrast(img).enhance(1.5)
+        img = ImageEnhance.Color(img).enhance(1.4)
+        img = ImageEnhance.Sharpness(img).enhance(2.5)
+        img = ImageEnhance.Brightness(img).enhance(1.15)
+
+        # 3) Gradiente: solo lado IZQUIERDO oscuro (texto), lado DERECHO visible (cara POP)
+        grad = Image.new("L", (TW, TH), 0)
+        gd = ImageDraw.Draw(grad)
         for x in range(TW):
-            v = int(220 * max(0, 1 - (x / (TW * 0.55))))
+            v = int(240 * max(0, 1 - (x / (TW * 0.50))))
             gd.line([(x, 0), (x, TH)], fill=v)
         img = Image.composite(Image.new("RGB", (TW, TH), (0, 0, 0)), img, grad).convert("RGBA")
 
+        # 4) Texto: máximo 3 palabras, ENORME
         palabras = portada_texto.upper().split()[:3]
         lineas = dividir_lineas(palabras)
 
-        max_w = int(TW * 0.45) - 40
-        x_inicio = 40
+        max_w = int(TW * 0.48) - 30
+        x_inicio = 30
 
-        size_final = 100
-        for size in range(200, 70, -6):
+        size_final = 90
+        for size in range(240, 90, -10):
             font = obtener_fuente(size, 0)
             cajas = [font.getbbox(l) for l in lineas]
             ancho_max = max(b[2]-b[0] for b in cajas)
-            alto = sum(b[3]-b[1] for b in cajas) + 20*(len(lineas)-1)
-            if ancho_max <= max_w and alto <= int(TH * 0.8): size_final = size; break
+            alto = sum(b[3]-b[1] for b in cajas) + 25*(len(lineas)-1)
+            if ancho_max <= max_w and alto <= int(TH * 0.85):
+                size_final = size; break
 
         font = obtener_fuente(size_final, 0)
         cajas = [font.getbbox(l) for l in lineas]
-        alto_total = sum(b[3]-b[1] for b in cajas) + 20*(len(lineas)-1)
+        alto_total = sum(b[3]-b[1] for b in cajas) + 25*(len(lineas)-1)
         y = (TH - alto_total) // 2
-        draw = ImageDraw.Draw(img); borde = max(10, size_final // 12)
+        draw = ImageDraw.Draw(img)
+        borde = max(12, size_final // 10)
 
         for i_l, (l, b) in enumerate(zip(lineas, cajas)):
             ancho_l = b[2]-b[0]
             x = x_inicio + (max_w - ancho_l) // 2
             yy = y - b[1]
-            fill = color if i_l == len(lineas)-1 else (255, 255, 255)
-            draw.text((x, yy), l, font=font, fill=fill, stroke_width=borde, stroke_fill=(0, 0, 0))
-            y += (b[3]-b[1]) + 20
 
-        for q in (92, 87, 82, 76, 70):
+            # Highlight amarillo para números (máximo attention)
+            if re.search(r"\d", l):
+                fill = (255, 220, 0)
+            elif i_l == len(lineas) - 1:
+                fill = color
+            else:
+                fill = (255, 255, 255)
+
+            draw.text((x, yy), l, font=font, fill=fill,
+                     stroke_width=borde, stroke_fill=(0, 0, 0))
+            y += (b[3]-b[1]) + 25
+
+        for q in (92, 88, 84, 80, 76, 72, 68):
             img.convert("RGB").save(salida, "JPEG", quality=q, optimize=True)
             if os.path.getsize(salida) < 1_900_000: break
-        print(f"✅ Miniatura [tema={tema_slug}, sujeto={sujeto}, {size_final}px]")
+
+        print(f"✅ Miniatura VIRAL [tema={tema_slug}, sujeto={sujeto}, {size_final}px]")
         return True
     except Exception as e:
         print(f"❌ Miniatura: {e}"); return False
 
-# ================= SEO =================
+# ================= SEO v15 =================
 def _ascii_tag(t):
     nfd = unicodedata.normalize('NFD', str(t))
     sin = ''.join(c for c in nfd if unicodedata.category(c) != 'Mn')
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9 ]', '', sin.lower())).strip()
 
-def _sanitizar_tags(tags, max_tags=45, max_chars_tag=50, max_words=6):
+def _sanitizar_tags(tags, max_tags=15, max_chars_tag=50, max_words=6, shuffle=False):
     limpios, vistos = [], set()
     for t in tags or []:
         if not isinstance(t, str): continue
@@ -1223,23 +1327,50 @@ def _sanitizar_tags(tags, max_tags=45, max_chars_tag=50, max_words=6):
         if len(t.split()) > max_words: t = " ".join(t.split()[:max_words])
         vistos.add(t); limpios.append(t)
         if len(limpios) >= max_tags: break
-    random.shuffle(limpios); return limpios
+    if shuffle: random.shuffle(limpios)
+    return limpios
 
-def construir_tags(plan, tema):
-    tags = list(KEYWORDS_GENERALES)
-    nombre = _ascii_tag(tema["tema"].replace("_", " "))
+def construir_tags(plan, tema, es_short=False):
+    """v15: 12-15 tags exactos con orden específico (fuertes primero)."""
+    tags = []
+
+    if es_short:
+        tags.append("historia de terror corta")
+
+    # 1) Fuertes del nicho (SIEMPRE primero)
+    tags.extend(TAGS_FUERTES_NICHO)  # 8
+
+    # 2) Tema
     tags.append(tema["keyword_tema"])
-    tags.append(f"{tema['keyword_tema']} para dormir")
-    tags.extend(tema.get("keywords", []))
-    tags += [f"historias de terror {nombre}", f"relatos de {nombre} para dormir", f"testimonios de {nombre}"]
-    tags.extend(plan.get("tags_extra", [])[:10])
-    total = sum(len(t) for t in tags)
-    while total > 480 and len(tags) > 8:
-        tags.pop(); total = sum(len(t) for t in tags)
-    return _sanitizar_tags(tags, max_tags=40, max_chars_tag=50, max_words=6)
+    tags.extend(tema.get("keywords", [])[:2])
+
+    # 3) Lugar + detalle
+    lugares_usados = set()
+    for h in plan.get("historias", [])[:1]:
+        lugar = h.get("lugar", "").strip().lower()
+        if lugar and lugar not in lugares_usados:
+            tags.append(f"terror en {lugar}")
+            lugares_usados.add(lugar)
+            break
+
+    # 4) Extras del plan
+    tags.extend(plan.get("tags_extra", [])[:2])
+
+    # Sanitizar SIN shuffle (mantener orden)
+    tags = _sanitizar_tags(tags, max_tags=15, max_chars_tag=50, max_words=6, shuffle=False)
+    return tags[:15]
+
+def validar_tags(tags):
+    """v15: mínimo 12, máximo 15. Frases con espacios."""
+    n = len(tags)
+    if n < 12: return False, f"Solo {n} tags (mín 12)"
+    if n > 15: return False, f"{n} tags (máx 15)"
+    for t in tags:
+        if len(t) > 15 and " " not in t:
+            return False, f"Tag pegado sin espacios: {t}"
+    return True, "OK"
 
 def _tiene_spoiler(texto):
-    """CAMBIO 5: detectar si el gancho revela el final."""
     tl = texto.lower()
     return any(term in tl for term in SPOILER_TERMS)
 
@@ -1250,9 +1381,8 @@ def construir_descripcion(plan, tema, caps_ts, duracion_total):
     oficio = plan["historias"][0].get("protagonista", "") if plan.get("historias") else ""
     lugar = plan["historias"][0].get("lugar", "") if plan.get("historias") else ""
 
-    # CAMBIO 5: validar spoiler
     if _tiene_spoiler(gancho):
-        print("⚠️ Gancho con spoiler detectado, reemplazando por genérico")
+        print("⚠️ Gancho con spoiler, reemplazando")
         gancho = f"Un {oficio} de {lugar} cuenta lo que vio. Y no es lo único."
     if not gancho:
         gancho = f"Un {oficio} de {lugar} cuenta lo que vio. Y no es lo único."
@@ -1363,6 +1493,44 @@ def crear_short(guion, titulo, hashtags, fondo, idx, salida):
     renderizar(escenas, total_final, audio, (1080, 1920), salida, textos_overlay=textos_overlay)
     return {"ruta": salida, "titulo": titulo, "hashtags": hashtags, "duracion": total_final}
 
+# ================= VALIDACIÓN PRE-UPLOAD v15 =================
+def validar_antes_de_subir(titulo, miniatura, tags, plan, segs):
+    """v15: checks obligatorios antes de subir."""
+    errores = []
+
+    if len(tags) < 12:
+        errores.append(f"❌ Solo {len(tags)} tags (mín 12)")
+    if len(tags) > 15:
+        errores.append(f"❌ {len(tags)} tags (máx 15)")
+
+    if not miniatura or not os.path.exists(miniatura):
+        errores.append("❌ Miniatura no existe")
+    elif os.path.getsize(miniatura) > 2_000_000:
+        errores.append(f"❌ Miniatura > 2MB ({os.path.getsize(miniatura)})")
+    elif not miniatura.endswith(".jpg"):
+        errores.append("❌ Miniatura no es .jpg")
+
+    if not any(k in titulo.lower() for k in ["historias de terror", "relatos", "para dormir"]):
+        errores.append("❌ Título sin keyword SEO")
+
+    cat_real = " ".join(h.get("protagonista", "") for h in plan.get("historias", [])).lower()
+    if "fantasmas" in titulo.lower() and any(k in cat_real for k in ["morgue", "forense", "hospital"]):
+        errores.append("❌ Título genérico (dice Fantasmas pero hay morgue)")
+
+    total = sum(s.get("dur_audio", 0) for s in segs) / 60
+    if total < 40:
+        errores.append(f"❌ Duración total {total:.1f} min (< 40)")
+    if total > 55:
+        errores.append(f"❌ Duración total {total:.1f} min (> 55)")
+
+    if errores:
+        print("\n🚨 VALIDACIÓN FALLÓ:")
+        for e in errores: print(f"   {e}")
+        return False
+
+    print("✅ Validaciones OK: 12-15 tags, miniatura OK, título específico, duración 40-55")
+    return True
+
 # ================= PUBLICACIÓN =================
 def proximo_slot(hora):
     ahora = datetime.now(TZ)
@@ -1376,7 +1544,7 @@ def utc_iso(dt):
 def subir_video(youtube, ruta, titulo, descripcion, tags, publish_at=None):
     status = {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
     if publish_at: status.update({"privacyStatus": "private", "publishAt": publish_at})
-    tags = _sanitizar_tags(tags, max_tags=40, max_chars_tag=50, max_words=6)
+    tags = _sanitizar_tags(tags, max_tags=15, max_chars_tag=50, max_words=6)
     body = {"snippet": {"title": titulo[:100], "description": descripcion[:5000],
                         "tags": tags, "categoryId": "24",
                         "defaultLanguage": "es", "defaultAudioLanguage": "es"},
@@ -1390,7 +1558,7 @@ def subir_video(youtube, ruta, titulo, descripcion, tags, publish_at=None):
             if st: print(f"   ⬆️ {int(st.progress() * 100)}%")
         except (HttpError, ssl.SSLEOFError, ConnectionError, socket.timeout, OSError) as e:
             if isinstance(e, HttpError) and e.resp.status == 400 and "invalidTags" in str(e):
-                body["snippet"]["tags"] = _sanitizar_tags(tags, max_tags=15, max_words=3)
+                body["snippet"]["tags"] = _sanitizar_tags(tags, max_tags=12, max_words=3)
                 req = youtube.videos().insert(part="snippet,status", body=body, media_body=media); continue
             if (isinstance(e, HttpError) and e.resp.status in (429, 500, 502, 503, 504)) or \
                isinstance(e, (ssl.SSLEOFError, ConnectionError, socket.timeout, OSError)):
@@ -1426,7 +1594,7 @@ def extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=Non
             print("✅ Comentario")
         except Exception: pass
 
-# ================= EJECUCIÓN DEL CICLO =================
+# ================= EJECUCIÓN =================
 def buscar_archivo(nombre):
     for root, _, files in os.walk("."):
         if "/." in root or "\\." in root: continue
@@ -1469,6 +1637,7 @@ def generar_comentario(plan, n_hist):
             f"— El equipo de Sombras 🌙")
 
 def revisar_retencion_48h(youtube, estado):
+    """v15: usa CTR 24h específicamente."""
     ultimo = estado.get("ultimo_video_id")
     fecha = estado.get("ultima_fecha_largo")
     if not ultimo or not fecha: return
@@ -1476,23 +1645,34 @@ def revisar_retencion_48h(youtube, estado):
     except Exception: return
     if dias < 2: return
     print(f"📊 Métricas ({dias} días)...")
-    decision = decidir_cambio_segun_metricas(estado, youtube)
-    if decision:
-        print(f"   🎯 Acción: {decision['accion']} — {decision['razon']}")
-        estado["metricas_48h"] = (estado.get("metricas_48h", []) + [{
-            "video_id": ultimo, "accion": decision["accion"],
-            "razon": decision["razon"], "metricas": decision["metricas"],
-            "fecha": datetime.now(TZ).isoformat(),
-            "cambio_aplicado": decision["accion"].replace("cambiar_", "")
-        }])[-20:]
-    # Reducción por baja retención
-    metricas = analizar_metricas(youtube, ultimo)
-    if metricas and metricas["retencion_pct"] < 30:
-        estado["reducir_historias"] = True
+
+    m24 = analizar_metrics_24h(youtube, ultimo)
+    if m24:
+        print(f"   CTR 24h: {m24['ctr_24h_pct']}% | {m24['impresiones_24h']} imp | Ret {m24['retencion_24h_pct']}%")
+
+        if m24["impresiones_24h"] >= 5000 and m24["ctr_24h_pct"] < 2.5:
+            cambios_previos = next((m for m in estado.get("metricas_48h", [])
+                                    if m.get("video_id") == ultimo), {})
+            if not cambios_previos.get("cambio_aplicado"):
+                print(f"   🎯 CTR bajo ({m24['ctr_24h_pct']}%) → cambiar SOLO miniatura")
+                estado["metricas_48h"] = (estado.get("metricas_48h", []) + [{
+                    "video_id": ultimo, "accion": "cambiar_miniatura",
+                    "ctr_24h": m24["ctr_24h_pct"], "impresiones_24h": m24["impresiones_24h"],
+                    "fecha": datetime.now(TZ).isoformat(), "cambio_aplicado": "miniatura"
+                }])[-20:]
+
+        if m24["retencion_24h_pct"] < 30:
+            estado["reducir_historias"] = True
+    else:
+        r = analizar_retencion(youtube, ultimo)
+        if r:
+            peor_min, peor_ret = r
+            print(f"   Peor: {peor_min}% retención {peor_ret}%")
+            estado["reducir_historias"] = peor_ret < 30
 
 def ejecutar_compilacion(youtube, estado):
     print("=" * 70)
-    print(f"👻 SOMBRAS v14 | {datetime.now(TZ):%Y-%m-%d %H:%M}")
+    print(f"👻 SOMBRAS v15 — NEXT LEVEL {datetime.now(TZ):%Y-%m-%d %H:%M}")
     print(f"🧪 DRY_RUN: {DRY_RUN}")
     print("=" * 70)
 
@@ -1500,20 +1680,17 @@ def ejecutar_compilacion(youtube, estado):
         actualizar_descripcion_canal(youtube)
         revisar_retencion_48h(youtube, estado)
 
-    # Tema único + formato
     tema = elegir_tema_compilacion(estado)
     n_hist = random.choice([4, 5])
     print(f"🎭 Tema: {tema['tema']} | {n_hist} historias")
 
     tipo_texto = elegir_tipo_texto(estado)
     layout = elegir_layout_miniatura(estado)
-    # CAMBIO 2: elegir sujeto según categoría
     tema_cat = next((cat for cat, slugs in CATEGORIAS_TEMAS.items() if tema["tema"] in slugs), "muerte_panteon")
     sujeto = elegir_sujeto_miniatura(estado, tema_cat)
     print(f"🖼️  Sujeto miniatura: {sujeto}")
 
     plan = generar_plan_compilacion(tema, n_hist, tipo_texto, estado)
-    # CAMBIO 1: elegir título con curiosidad primero
     titulo_final = elegir_titulo_final(plan, tema, n_hist)
     plan["titulo_compilacion"] = titulo_final
     print(f"📌 Título final: {titulo_final}")
@@ -1554,12 +1731,11 @@ def ejecutar_compilacion(youtube, estado):
     total = construir_timeline(segs)
     print(f"⏱️ Duración: {total/60:.1f} min")
 
-    # CAMBIO 4: validar duración total
     if total < DURACION_COMPILACION_MIN:
         deficit = (DURACION_COMPILACION_MIN - total) / 60
-        print(f"⚠️ {total/60:.1f} min < 40. Déficit {deficit:.1f} min. Expandir...")
+        print(f"⚠️ {total/60:.1f} min < 40. Déficit {deficit:.1f}. Expandiendo...")
         base = historias_data[-1]
-        prompt_exp = f"Añade 300 palabras a este relato, mismo tono, con giro adicional. SOLO texto nuevo:\n\n{base[-800:]}"
+        prompt_exp = f"Añade 300 palabras a este relato de terror, mismo tono, con giro adicional. SOLO texto nuevo:\n\n{base[-800:]}"
         extra = llm(prompt_exp, temperature=0.85, max_tokens=1200)
         if extra:
             extra = limpiar_texto_narracion(extra)
@@ -1571,7 +1747,6 @@ def ejecutar_compilacion(youtube, estado):
     elif total > DURACION_COMPILACION_MAX:
         print(f"⚠️ {total/60:.1f} min > 55. Recortando...")
         while total > DURACION_COMPILACION_MAX and len(segs) > 15:
-            # Eliminar segmentos del medio de la historia más larga
             idx_mas_larga = max(por_hist, key=por_hist.get)
             segs = acortar_historia_larga(segs, idx_mas_larga, DURACION_HISTORIA_MAX_SEG - 30)
             total = construir_timeline(segs)
@@ -1601,11 +1776,21 @@ def ejecutar_compilacion(youtube, estado):
             caps_ts.append((fmt_ts(primero["inicio"]), nombre[:80]))
     if caps_ts: caps_ts[0] = ("00:00", caps_ts[0][1])
 
+    # v15: Tags 12-15 con validación
     tags = construir_tags(plan, tema)
+    ok_tags, msg_tags = validar_tags(tags)
+    if not ok_tags:
+        print(f"⚠️ Tags: {msg_tags}. Reintentando...")
+        while len(tags) < 12:
+            for e in tema.get("keywords", []) + [tema["keyword_tema"], "historias de terror", "relatos de terror"]:
+                if e not in tags and len(tags) < 15: tags.append(e)
+            if len(tags) >= 12: break
+    print(f"🏷️  {len(tags)} tags: {', '.join(tags[:5])}...")
+
     descripcion = construir_descripcion(plan, tema, caps_ts, total)
     srt = generar_srt(segs, "subtitulos.srt")
 
-    # CAMBIO 2: portada válida (no repetir título)
+    # v15: Portada específica
     portada = _elegir_portada_valida(plan.get("palabras_portada", []), titulo_final)
     print(f"🖼️  Portada: '{portada}'")
     miniatura = "miniatura.jpg" if crear_miniatura(tema["tema"], portada, sujeto, layout=layout) else None
@@ -1626,10 +1811,15 @@ def ejecutar_compilacion(youtube, estado):
         print(f"Subtítulos:{srt}")
         print(f"Título:    {titulo_final}")
         print(f"Duración:  {total/60:.1f} min")
-        print(f"Tags:      {len(tags)}")
+        print(f"Tags:      {len(tags)} ({'OK 12-15' if 12<=len(tags)<=15 else 'FALTA'})")
         print(f"Sujeto:    {sujeto}")
-        print(f"\nPara publicar: DRY_RUN=false")
+        print(f"Portada:   {portada}")
         limpiar_temporales()
+        return
+
+    # v15: Validación pre-upload
+    if not validar_antes_de_subir(titulo_final, miniatura, tags, plan, segs):
+        print("🚨 Abortando upload. Revisa los errores arriba.")
         return
 
     playlist_id = crear_o_obtener_playlist(youtube, f"Historias de Terror {tema['titulo_tema']}")
@@ -1639,7 +1829,6 @@ def ejecutar_compilacion(youtube, estado):
     comentario = generar_comentario(plan, n_hist)
     extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=playlist_id)
 
-    # Estado
     estado["ultima_fecha_largo"] = datetime.now(TZ).isoformat()
     estado["ultimo_video_id"] = vid
     estado["historias_usadas"] = (estado.get("historias_usadas", []) + [tema["tema"]])[-20:]
@@ -1651,7 +1840,6 @@ def ejecutar_compilacion(youtube, estado):
     guardar_titulo_largo(titulo_final)
     guardar_json(MUSICA_ESTADO_FILE, estado)
 
-    # Shorts
     if GENERAR_SHORTS:
         print("📱 3 Shorts programados...")
         targets = [0, n_hist // 2, n_hist - 1][:3]
@@ -1668,11 +1856,12 @@ def ejecutar_compilacion(youtube, estado):
                     hour=HORA_SHORT, minute=0, second=0, microsecond=0)
                 if fecha <= datetime.now(TZ): fecha += timedelta(days=1)
                 print(f"   📅 Short {i+1}: {fecha:%Y-%m-%d %H:%M} CDMX")
-                tags_s = _sanitizar_tags([t.strip().lstrip("#") for t in sd.get("hashtags", "").split() if t.startswith("#")] + ["shorts"])
+                # v15: tags shorts con "historia de terror corta" + 12-15
+                tags_short = construir_tags(plan, tema, es_short=True)
                 desc_s = (f"{sd['titulo']}\n\n📺 Compilación completa 👉 https://youtu.be/{vid}\n\n"
                           f"🔔 {CANAL_LINK}?sub_confirmation=1\n\n{sd.get('hashtags','')} #Shorts")
                 v_s = subir_video(youtube, res["ruta"], sd["titulo"][:88] + " #Shorts",
-                                  desc_s, tags_s, utc_iso(fecha))
+                                  desc_s, tags_short, utc_iso(fecha))
                 try:
                     youtube.commentThreads().insert(part="snippet",
                         body={"snippet": {"videoId": v_s,
