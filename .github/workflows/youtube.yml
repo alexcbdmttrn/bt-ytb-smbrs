@@ -3,7 +3,8 @@ name: Bot Sombras - Compilaciones (Ciclo 4 días)
 on:
   schedule:
     # Corre todos los días a las 11:00 CDMX (17:00 UTC)
-    # El bot decide internamente si toca publicar según el ciclo de 4 días
+    # El bot decide internamente si toca preparar nueva compilación
+    # según ciclo de 4 días + anticipación de 3 días
     - cron: '0 17 * * *'
   workflow_dispatch:
     inputs:
@@ -13,7 +14,7 @@ on:
         default: true       # ← PROTECCIÓN: por defecto NO publica
         type: boolean
       force_publish:
-        description: 'Forzar publicación (ignora el ciclo de 4 días)'
+        description: 'Forzar preparación (ignora ciclo de 4 días)'
         required: false
         default: false
         type: boolean
@@ -70,6 +71,8 @@ jobs:
             *.mp4
             miniatura.jpg
             subtitulos.srt
+            resumen.md
+            pendientes.md
           retention-days: 3
 
       - name: Commit estado
@@ -77,6 +80,10 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add estado_musica.json titulos_largos_publicados.json playlists_cache.json || true
-          git diff --staged --quiet || git commit -m "Actualizar estado [skip ci]"
+          git add estado_musica.json \
+                  titulos_largos_publicados.json \
+                  playlists_cache.json \
+                  pendientes.md \
+                  resumen.md || true
+          git diff --staged --quiet || git commit -m "Preparación compilación + pendientes + resumen [skip ci]"
           git push
