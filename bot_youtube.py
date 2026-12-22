@@ -37,11 +37,10 @@ CICLO_DIAS         = int(os.getenv("CICLO_DIAS", "4"))
 HORA_COMPILACION   = int(os.getenv("HORA_COMPILACION", "21"))
 HORA_SHORT         = int(os.getenv("HORA_SHORT", "12"))
 
-# Días de anticipación para preparar
-DIAS_ANTICIPACION_LARGO = 3   # el largo se sube 3 días antes
-DIAS_ANTICIPACION_SHORT = 4   # shorts: +4, +5, +6 desde preparación
+DIAS_ANTICIPACION_LARGO = 3
+DIAS_ANTICIPACION_SHORT = 4
 
-NUM_HISTORIAS             = 5    # FIJO 5 historias
+NUM_HISTORIAS             = 5
 DURACION_HISTORIA_MIN_SEG = 540  # 9:00
 DURACION_HISTORIA_MAX_SEG = 660  # 11:00
 DURACION_COMPILACION_MIN  = 2400 # 40:00 hard mínimo
@@ -107,7 +106,6 @@ CATEGORIAS_TEMAS = {
     "cielo_extrano":    ["aliens", "abduccion", "encuentro_cercano", "implante_alien"],
 }
 
-# Prioridad del nicho según documento v16
 PRIORIDAD_NICHO_2026 = {
     "morgue": 10, "hospital": 10, "sanatorio": 9, "forense": 9, "enfermero": 9,
     "cementerio": 10,
@@ -234,7 +232,7 @@ ESTADOS_MEXICO = ["Aguascalientes", "Baja California", "Campeche", "Chiapas", "C
 
 OFICIOS = ["velador", "taxista", "trailero", "bombero", "enfermero", "militar",
            "albañil", "guardia de seguridad", "paramédico", "policía", "médico de guardia",
-           "jornalero", "mecánico", "maestro rural", "fotógrafo", "forense", "panteonero"]
+           "jornalero", "mecánico", "maestro rural", "fotógrafo", "forense", "panteonero", "capataz"]
 
 TEMAS = [
     {"tema":"morgue","angulo":"Turno nocturno en la morgue: algo te llama por tu nombre desde el cuarto frío.","keywords":["morgue","cuarto frío","turno noche"],"contextos":["morgue de hospital","morgue del IMSS","funeraria de pueblo","anfiteatro viejo"],"visuales":["morgue dark","cold room corpse drawers","hospital basement night"],"prioridad":1,"keyword_tema":"historias de la morgue","titulo_tema":"en la Morgue"},
@@ -455,18 +453,6 @@ def crear_cliente_youtube():
     try: return build("youtube", "v3", credentials=Credentials.from_authorized_user_info(YOUTUBE_USER_TOKEN))
     except Exception as e: print(f"⚠️ YouTube: {e}"); return None
 
-def actualizar_descripcion_canal(youtube):
-    try:
-        r = youtube.channels().list(part="snippet", mine=True).execute()
-        items = r.get("items", [])
-        if not items: return
-        snippet = items[0]["snippet"]
-        if snippet.get("description", "").strip() == DESCRIPCION_CANAL.strip(): return
-        snippet["description"] = DESCRIPCION_CANAL
-        youtube.channels().update(part="snippet", body={"id": items[0]["id"], "snippet": snippet}).execute()
-        print("✅ Descripción canal actualizada")
-    except Exception as e: print(f"⚠️ Descripción canal: {e}")
-
 def crear_o_obtener_playlist(youtube, nombre):
     cache = cargar_json(PLAYLISTS_CACHE_FILE, {})
     key = nombre.lower().strip()
@@ -489,43 +475,31 @@ def crear_o_obtener_playlist(youtube, nombre):
         print(f"✅ Playlist: {nombre}"); return r["id"]
     except Exception as e: print(f"⚠️ Playlist {nombre}: {e}"); return None
 
+# === FIX 3: Analytics con métricas válidas ===
 def analizar_metrics_24h(youtube, video_id):
+    """v16.1: métricas válidas de YouTube Analytics API (sin impressions/impressionsCtr)"""
     try:
         yta = build("youtubeAnalytics", "v2",
                     credentials=Credentials.from_authorized_user_info(YOUTUBE_USER_TOKEN))
         end = datetime.now(timezone.utc).date()
         start = end - timedelta(days=1)
         r = yta.reports().query(
-            ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(),
-            metrics="impressions,impressionsCtr,averageViewDuration,averageViewPercentage",
+            ids="channel==MINE",
+            startDate=start.isoformat(),
+            endDate=end.isoformat(),
+            metrics="views,averageViewDuration,averageViewPercentage,estimatedMinutesWatched",
             filters=f"video=={video_id}").execute()
         rows = r.get("rows", [])
         if not rows: return None
-        imp, ctr, avg_dur, avg_pct = rows[0]
+        views, avg_dur, avg_pct, minutes = rows[0]
         return {
-            "impresiones_24h": int(imp),
-            "ctr_24h_pct": round(ctr * 100, 2),
+            "views_24h": int(views),
             "duracion_prom_24h_seg": int(avg_dur),
             "retencion_24h_pct": round(avg_pct * 100, 1),
+            "minutos_vistos_24h": int(minutes),
         }
     except Exception as e:
         print(f"⚠️ Analytics 24h: {e}"); return None
-
-def analizar_retencion(youtube, video_id):
-    try:
-        yta = build("youtubeAnalytics", "v2",
-                    credentials=Credentials.from_authorized_user_info(YOUTUBE_USER_TOKEN))
-        end = datetime.now(timezone.utc).date(); start = end - timedelta(days=2)
-        r = yta.reports().query(
-            ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(),
-            metrics="audienceWatchRatio", dimensions="elapsedVideoTimeRatio",
-            filters=f"video=={video_id}").execute()
-        rows = r.get("rows", [])
-        if not rows: return None
-        peor = min(rows, key=lambda x: x[1] if x[1] is not None else 1)
-        return (round(peor[0] * 100), round(peor[1] * 100, 1))
-    except Exception as e:
-        print(f"⚠️ Analytics: {e}"); return None
 
 # ================= ELECCIÓN DE TEMA =================
 def elegir_tema_compilacion(estado):
@@ -544,7 +518,26 @@ def elegir_tema_compilacion(estado):
     elegido = random.choices(opciones, weights=pesos, k=1)[0]
     return next(x for x in TEMAS if x["tema"] == elegido)
 
-# ================= TÍTULOS =================
+# ================= TÍTULOS ===
+# === FIX 2: validación gramatical del patrón "N personas que" ===
+def _es_frase_verbal(evento):
+    """Devuelve True si 'evento' parece frase verbal (no nominal)"""
+    if not evento or not evento.strip(): return False
+    # Rechazar si contiene preposición nominal típica
+    if any(x in f" {evento} " for x in [" del ", " de la ", " de los ", " de las "]):
+        return False
+    palabras = evento.split()
+    if len(palabras) < 2: return False
+    primera = palabras[0].lower()
+    # Primera palabra NO debe ser artículo/preposición
+    if primera in ("el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en", "con", "por"):
+        return False
+    # Debe terminar en sufijo verbal común
+    sufijos_verbales = ("ó", "aron", "ieron", "aba", "ían", "ando", "iendo", "an", "en", "e", "a")
+    if not any(primera.endswith(suf) for suf in sufijos_verbales):
+        return False
+    return True
+
 def _generar_titulos_candidatos(plan, tema, n_hist):
     candidatos = []
     for t in plan.get("titulos_candidatos", [])[:3]:
@@ -559,12 +552,14 @@ def _generar_titulos_candidatos(plan, tema, n_hist):
         lugar = h0.get("lugar", "").strip()
         if titulo_int:
             candidatos.append({"titulo": f"{titulo_int} | Historias de Terror para Dormir", "fuente": "curiosidad"})
+        # Patrón "N personas que [evento verbal]" — solo si evento es verbal
         if titulo_int and n_hist >= 3:
             evento = re.sub(r"^(el|la|los|las|un|una|unos|unas)\s+", "", titulo_int.lower())
-            candidatos.append({
-                "titulo": f"{n_hist} personas que {evento}: Historias de Terror",
-                "fuente": "N_personas"
-            })
+            if _es_frase_verbal(evento):
+                candidatos.append({
+                    "titulo": f"{n_hist} personas que {evento}: Historias de Terror",
+                    "fuente": "N_personas"
+                })
         if oficio and n_hist >= 3:
             oficio_plural = oficio + ("s" if not oficio.endswith("s") else "")
             candidatos.append({
@@ -621,9 +616,9 @@ def elegir_titulo_final(plan, tema, n_hist):
 
 # ================= PLAN =================
 ESQUEMA_PLAN = """{
- "titulos_candidatos": ["8 títulos de 45-70 chars. OBLIGATORIO incluir: (1) al menos 1 con 'N personas que [evento específico del tema]'; (2) al menos 1 con curiosidad específica; (3) al menos 1 con 'Lo que [oficio]...'; (4) resto variados. PROHIBIDO años, 'PARADOJA', 'TIERRA', 'UNIVERSO'."],
+ "titulos_candidatos": ["8 títulos de 45-70 chars. OBLIGATORIO incluir: (1) al menos 1 con 'N personas que [evento verbal conjugado]' ej '5 personas que olvidaron horas de su vida'; (2) al menos 1 con curiosidad específica; (3) al menos 1 con 'Lo que [oficio]...'; (4) resto variados. PROHIBIDO años, 'PARADOJA', 'TIERRA', 'UNIVERSO'."],
  "descripcion_gancho": "2 líneas SIN SPOILER",
- "palabras_portada": ["3 opciones MAXÚSCULAS específicas con número/hora/lugar/pregunta"],
+ "palabras_portada": ["3 opciones MAYÚSCULAS específicas con número/hora/lugar/pregunta"],
  "pregunta_comentario": "pregunta específica de miedo para comunidad",
  "tags_extra": ["2-4 tags SEO específicos"],
  "historias": [
@@ -649,7 +644,7 @@ REGLA DE VARIACIÓN INTERNA:
 
 TÍTULOS — PATRONES VIRALES OBLIGATORIOS:
 - Los 8 títulos deben mezclar estos patrones:
-  1. "N personas que [evento específico]"
+  1. "N personas que [evento verbal conjugado]"
   2. Curiosidad específica (número, hora, lugar)
   3. "Lo que [oficio] de [lugar]..."
   4. Keyword al inicio
@@ -727,8 +722,9 @@ ESTILO:
 
 Historia completa:"""
 
+    # === FIX 1: validación más estricta (0.85 en vez de 0.75) ===
     for intento in range(4):
-        t = llm(prompt, 0.9, 2600)
+        t = llm(prompt, 0.9, 3200)
         if not t: continue
         t = limpiar_texto_narracion(t)
         primeras = t[:250].lower()
@@ -737,7 +733,7 @@ Historia completa:"""
         if any(p in primeras for p in prohibidas):
             print(f"      ⚠️ Apertura genérica, reintentando...")
             continue
-        if len(t.split()) >= pal_obj * 0.75:
+        if len(t.split()) >= pal_obj * 0.85:
             return {"texto": t, "usar_2014": usar_2014, "usar_333": usar_333}
     raise RuntimeError(f"Historia {idx+1} falló")
 
@@ -1326,7 +1322,6 @@ def _tiene_spoiler(texto):
 
 # ================= RESUMEN BLOCK =================
 def construir_resumen_block(plan, tema):
-    """Bloque RESUMEN DEL VIDEO para top de la descripción"""
     lineas = [
         "════════════════════════════════════════════",
         "📋 RESUMEN DEL VIDEO",
@@ -1354,7 +1349,6 @@ def construir_resumen_block(plan, tema):
     return "\n".join(lineas)
 
 def construir_resumen_short(historia_idx, plan, tema):
-    """Versión corta del RESUMEN para shorts"""
     if historia_idx >= len(plan["historias"]):
         return f"📋 Fragmento de: {tema['keyword_tema'].title()}"
     h = plan["historias"][historia_idx]
@@ -1365,9 +1359,8 @@ def construir_resumen_short(historia_idx, plan, tema):
             f"📍 {oficio.title()} en {lugar}\n"
             f"🎬 Compilación completa: {tema['keyword_tema'].title()}")
 
-# ================= ARCHIVOS RESUMEN Y PENDIENTES =================
+# ================= ARCHIVOS =================
 def generar_resumen_md(plan, tema, duracion_min):
-    """Genera resumen.md con el resumen completo del video"""
     fecha = datetime.now(TZ).strftime("%Y-%m-%d %H:%M")
 
     lineas = [
@@ -1413,10 +1406,8 @@ def generar_resumen_md(plan, tema, duracion_min):
 
 def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
                           comentario_texto, resumen_texto, tema, duracion_min):
-    """Genera pendientes.md con todas las tareas manuales pendientes"""
     fecha_gen = datetime.now(TZ).strftime("%Y-%m-%d %H:%M")
 
-    # Fechas para mediciones
     try:
         fecha_largo_dt = datetime.strptime(fecha_largo.split(" CDMX")[0], "%Y-%m-%d %H:%M")
         fecha_48h = (fecha_largo_dt + timedelta(hours=48)).strftime("%Y-%m-%d")
@@ -1425,7 +1416,6 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
         fecha_48h = "FECHA+48h"
         fecha_7d = "FECHA+7d"
 
-    # Sección de shorts
     shorts_lines = []
     for i, s in enumerate(shorts_info, 1):
         shorts_lines.append(f"""
@@ -1513,7 +1503,7 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
         f"## 📊 MEDICIÓN 48 HORAS - {fecha_48h}",
         f"",
         f"- [ ] Vistas del largo: ______",
-        f"- [ ] CTR: ______%",
+        f"- [ ] CTR: ______% (revisar en Studio)",
         f"- [ ] Duración promedio: ______",
         f"- [ ] Suscriptores ganados: ______",
         f"- [ ] Vistas totales de Shorts: ______",
@@ -1534,7 +1524,7 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
         f"",
         f"---",
         f"",
-        f"**Generado por bot_youtube.py v16**",
+        f"**Generado por bot_youtube.py v16.1**",
     ]
     with open(PENDIENTES_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(lineas))
@@ -1664,7 +1654,6 @@ def crear_short(guion, titulo, hashtags, fondo, idx, salida):
 
 # ================= VALIDACIONES =================
 def validar_capitulos(caps_ts):
-    """Valida que todos los capítulos tengan nombre y lugar no vacíos"""
     if not caps_ts:
         return False, "Sin capítulos"
     vistos = set()
@@ -1820,7 +1809,6 @@ def generar_comentario(plan, n_hist):
             f"— El equipo de Sombras 🌙")
 
 def deberia_preparar(estado):
-    """Ciclo de 4 días, preparando 3 días antes de la publicación"""
     ult = estado.get("ultima_preparacion") or estado.get("ultima_fecha_largo")
     if not ult: return True
     try:
@@ -1835,6 +1823,7 @@ def deberia_preparar(estado):
     return True
 
 def revisar_metricas(youtube, estado):
+    """v16.1: usa métricas válidas de Analytics API"""
     ultimo = estado.get("ultimo_video_id")
     fecha = estado.get("ultima_fecha_largo")
     if not ultimo or not fecha: return
@@ -1845,17 +1834,20 @@ def revisar_metricas(youtube, estado):
 
     m24 = analizar_metrics_24h(youtube, ultimo)
     if m24:
-        print(f"   CTR 24h: {m24['ctr_24h_pct']}% | {m24['impresiones_24h']} imp | Ret {m24['retencion_24h_pct']}%")
+        print(f"   Vistas 24h: {m24['views_24h']} | Ret {m24['retencion_24h_pct']}% | Dur prom {m24['duracion_prom_24h_seg']}s")
 
-        if m24["impresiones_24h"] >= 5000 and m24["ctr_24h_pct"] < 2.5:
+        # Sin CTR por API (solo en Studio). Usar retención como proxy.
+        if m24["views_24h"] >= 100 and m24["retencion_24h_pct"] < 25:
             cambios_previos = next((m for m in estado.get("metricas_48h", [])
                                     if m.get("video_id") == ultimo), {})
             if not cambios_previos.get("cambio_aplicado"):
-                print(f"   🎯 CTR bajo ({m24['ctr_24h_pct']}%) → cambiar SOLO miniatura")
+                print(f"   🎯 Retención baja ({m24['retencion_24h_pct']}%) → cambiar SOLO miniatura")
                 estado["metricas_48h"] = (estado.get("metricas_48h", []) + [{
                     "video_id": ultimo, "accion": "cambiar_miniatura",
-                    "ctr_24h": m24["ctr_24h_pct"], "impresiones_24h": m24["impresiones_24h"],
-                    "fecha": datetime.now(TZ).isoformat(), "cambio_aplicado": "miniatura"
+                    "retencion_24h": m24["retencion_24h_pct"],
+                    "views_24h": m24["views_24h"],
+                    "fecha": datetime.now(TZ).isoformat(),
+                    "cambio_aplicado": "miniatura"
                 }])[-20:]
 
         if m24["retencion_24h_pct"] < 30:
@@ -1863,16 +1855,16 @@ def revisar_metricas(youtube, estado):
 
 def ejecutar_compilacion(youtube, estado):
     print("=" * 70)
-    print(f"👻 SOMBRAS v16 — Preparación 3 días antes")
+    print(f"👻 SOMBRAS v16.1 — Preparación 3 días antes")
     print(f"📅 {datetime.now(TZ):%Y-%m-%d %H:%M}")
     print(f"🧪 DRY_RUN: {DRY_RUN}")
     print("=" * 70)
 
     if not DRY_RUN:
-        actualizar_descripcion_canal(youtube)
+        # FIX 4: actualizar_descripcion_canal comentada (scope insuficiente)
+        # actualizar_descripcion_canal(youtube)  # requiere scope youtube completo
         revisar_metricas(youtube, estado)
 
-    # Calcular fechas de programación
     fecha_largo = proximo_slot(DIAS_ANTICIPACION_LARGO, HORA_COMPILACION)
     fechas_shorts = [proximo_slot(DIAS_ANTICIPACION_SHORT + i, HORA_SHORT) for i in range(3)]
 
@@ -1880,7 +1872,6 @@ def ejecutar_compilacion(youtube, estado):
     for i, f in enumerate(fechas_shorts, 1):
         print(f"📅 Short {i}: {f:%Y-%m-%d %H:%M} CDMX")
 
-    # Tema y setup
     tema = elegir_tema_compilacion(estado)
     print(f"🎭 Tema: {tema['tema']} | {NUM_HISTORIAS} historias (fijo)")
 
@@ -1907,7 +1898,8 @@ def ejecutar_compilacion(youtube, estado):
     for i, hist in enumerate(plan["historias"][:NUM_HISTORIAS]):
         es_fuerte = i in (0, NUM_HISTORIAS - 1)
         print(f"   ✍️ {i+1}/{NUM_HISTORIAS} [{'FUERTE' if es_fuerte else 'media'}]")
-        d = generar_historia(i, hist, estructuras[i], aperturas[i], 650,
+        # === FIX 1: 1500 palabras (antes 650) ===
+        d = generar_historia(i, hist, estructuras[i], aperturas[i], 1500,
                              es_fuerte, usados_2014, usados_333, reducir)
         usados_2014 = usados_2014 or d["usar_2014"]
         usados_333 = usados_333 or d["usar_333"]
@@ -1930,7 +1922,6 @@ def ejecutar_compilacion(youtube, estado):
     total = construir_timeline(segs)
     print(f"⏱️ Duración: {total/60:.1f} min")
 
-    # Expandir si es corto
     if total < DURACION_COMPILACION_MIN:
         deficit = (DURACION_COMPILACION_MIN - total) / 60
         print(f"⚠️ {total/60:.1f} min < 40. Déficit {deficit:.1f}. Expandiendo...")
@@ -1962,7 +1953,6 @@ def ejecutar_compilacion(youtube, estado):
     segs += sintetizar(outro); total = construir_timeline(segs)
     print(f"⏱️ Duración final: {total/60:.1f} min")
 
-    # Validar duración hard
     if total < DURACION_COMPILACION_MIN:
         print(f"❌ Duración {total/60:.1f} min < 40. ABORTANDO.")
         return
@@ -1973,7 +1963,6 @@ def ejecutar_compilacion(youtube, estado):
         n = max(1, round(s["dur"] / SEG_ESCENA))
         s["medios"] = obtener_medios(i, s["etapa"], consultas[i], n, tema)
 
-    # Capítulos
     caps_ts = []
     for hi in range(len(historias_data)):
         primero = next((s for s in segs if s["historia"] == hi and s["hist_ini"]), None)
@@ -1983,7 +1972,6 @@ def ejecutar_compilacion(youtube, estado):
             caps_ts.append((fmt_ts(primero["inicio"]), nombre[:80]))
     if caps_ts: caps_ts[0] = ("00:00", caps_ts[0][1])
 
-    # Tags con validación
     tags = construir_tags(plan, tema)
     ok_tags, msg_tags = validar_tags(tags)
     if not ok_tags:
@@ -2025,20 +2013,17 @@ def ejecutar_compilacion(youtube, estado):
         limpiar_temporales()
         return
 
-    # Validación pre-upload
     if not validar_antes_de_subir(titulo_final, miniatura, tags, plan, segs, caps_ts):
         print("🚨 Abortando upload.")
         return
 
     playlist_id = crear_o_obtener_playlist(youtube, f"Historias de Terror {tema['titulo_tema']}")
 
-    # Subir largo programado 3 días
     vid_largo = subir_video(youtube, filename, titulo_final, descripcion, tags,
                             utc_iso(fecha_largo))
     comentario = generar_comentario(plan, NUM_HISTORIAS)
     extras_post_subida(youtube, vid_largo, miniatura, srt, comentario, playlist_id=playlist_id)
 
-    # Generar shorts
     shorts_info = []
     if GENERAR_SHORTS:
         print("📱 Generando 3 shorts (programados días +4, +5, +6)...")
@@ -2053,7 +2038,6 @@ def ejecutar_compilacion(youtube, estado):
                                   seleccionar_fondo(estado), i+1, f"short_{i+1}.mp4")
                 if not res: continue
 
-                # Tags 12-15 para short
                 tags_short = construir_tags(plan, tema, es_short=True)
                 ok_s, _ = validar_tags(tags_short)
                 if not ok_s:
@@ -2063,7 +2047,6 @@ def ejecutar_compilacion(youtube, estado):
                             if e not in tags_short and len(tags_short) < 15: tags_short.append(e)
                         break
 
-                # Descripción del short con resumen
                 resumen_short = construir_resumen_short(idx, plan, tema)
                 desc_short = (
                     f"{resumen_short}\n\n"
@@ -2079,7 +2062,6 @@ def ejecutar_compilacion(youtube, estado):
                 vid_short = subir_video(youtube, res["ruta"], sd["titulo"][:88] + " #Shorts",
                                         desc_short, tags_short, utc_iso(fecha_short))
 
-                # Comentario con link al largo
                 try:
                     youtube.commentThreads().insert(
                         part="snippet",
@@ -2102,7 +2084,6 @@ def ejecutar_compilacion(youtube, estado):
             except Exception as e:
                 print(f"⚠️ Short {i+1}: {e}")
 
-    # Generar archivos resumen y pendientes
     generar_resumen_md(plan, tema, total/60)
     resumen_texto = construir_resumen_block(plan, tema)
     generar_pendientes_md(
@@ -2110,7 +2091,6 @@ def ejecutar_compilacion(youtube, estado):
         shorts_info, comentario, resumen_texto, tema, total/60
     )
 
-    # Guardar estado
     estado["ultima_preparacion"] = datetime.now(TZ).isoformat()
     estado["ultima_fecha_largo"] = fecha_largo.isoformat()
     estado["ultimo_video_id"] = vid_largo
@@ -2143,7 +2123,6 @@ def main():
         return
 
     if not deberia_preparar(estado):
-        # Revisar métricas aunque no toque preparar
         if not DRY_RUN:
             revisar_metricas(youtube, estado)
             guardar_json(MUSICA_ESTADO_FILE, estado)
