@@ -475,9 +475,7 @@ def crear_o_obtener_playlist(youtube, nombre):
         print(f"✅ Playlist: {nombre}"); return r["id"]
     except Exception as e: print(f"⚠️ Playlist {nombre}: {e}"); return None
 
-# === FIX 3: Analytics con métricas válidas ===
 def analizar_metrics_24h(youtube, video_id):
-    """v16.1: métricas válidas de YouTube Analytics API (sin impressions/impressionsCtr)"""
     try:
         yta = build("youtubeAnalytics", "v2",
                     credentials=Credentials.from_authorized_user_info(YOUTUBE_USER_TOKEN))
@@ -518,24 +516,16 @@ def elegir_tema_compilacion(estado):
     elegido = random.choices(opciones, weights=pesos, k=1)[0]
     return next(x for x in TEMAS if x["tema"] == elegido)
 
-# ================= TÍTULOS ===
-# === FIX 2: validación gramatical del patrón "N personas que" ===
+# ================= TÍTULOS =================
 def _es_frase_verbal(evento):
-    """Devuelve True si 'evento' parece frase verbal (no nominal)"""
     if not evento or not evento.strip(): return False
-    # Rechazar si contiene preposición nominal típica
-    if any(x in f" {evento} " for x in [" del ", " de la ", " de los ", " de las "]):
-        return False
+    if any(x in f" {evento} " for x in [" del ", " de la ", " de los ", " de las "]): return False
     palabras = evento.split()
     if len(palabras) < 2: return False
     primera = palabras[0].lower()
-    # Primera palabra NO debe ser artículo/preposición
-    if primera in ("el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en", "con", "por"):
-        return False
-    # Debe terminar en sufijo verbal común
+    if primera in ("el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en", "con", "por"): return False
     sufijos_verbales = ("ó", "aron", "ieron", "aba", "ían", "ando", "iendo", "an", "en", "e", "a")
-    if not any(primera.endswith(suf) for suf in sufijos_verbales):
-        return False
+    if not any(primera.endswith(suf) for suf in sufijos_verbales): return False
     return True
 
 def _generar_titulos_candidatos(plan, tema, n_hist):
@@ -552,7 +542,6 @@ def _generar_titulos_candidatos(plan, tema, n_hist):
         lugar = h0.get("lugar", "").strip()
         if titulo_int:
             candidatos.append({"titulo": f"{titulo_int} | Historias de Terror para Dormir", "fuente": "curiosidad"})
-        # Patrón "N personas que [evento verbal]" — solo si evento es verbal
         if titulo_int and n_hist >= 3:
             evento = re.sub(r"^(el|la|los|las|un|una|unos|unas)\s+", "", titulo_int.lower())
             if _es_frase_verbal(evento):
@@ -722,7 +711,6 @@ ESTILO:
 
 Historia completa:"""
 
-    # === FIX 1: validación más estricta (0.85 en vez de 0.75) ===
     for intento in range(4):
         t = llm(prompt, 0.9, 3200)
         if not t: continue
@@ -1085,7 +1073,7 @@ def renderizar(escenas, total, audio, size, salida, textos_overlay=None):
     render.cerrar(); video.close()
     return salida
 
-# ================= MINIATURA =================
+# ================= MINIATURA LARGO (1280x720) =================
 def obtener_fuente(size, font_idx=0):
     os.makedirs("fonts", exist_ok=True)
     url = FONT_URLS[font_idx % len(FONT_URLS)]
@@ -1102,6 +1090,7 @@ def obtener_fuente(size, font_idx=0):
     return ImageFont.load_default()
 
 def _buscar_pexels_generico(queries, prefijo):
+    """Busca imagen en orientación landscape (para miniaturas de largo)"""
     if not PEXELS_API_KEY: return None
     random.shuffle(queries)
     for q in queries[:5]:
@@ -1111,6 +1100,26 @@ def _buscar_pexels_generico(queries, prefijo):
             fotos = (data or {}).get("photos", [])
             if not fotos: continue
             cand = [f for f in fotos if f["src"]["large2x"] not in USADOS and f.get("width", 0) > 900]
+            if not cand: continue
+            f = random.choice(cand[:5])
+            ruta = f"{prefijo}_{random.randint(1000,9999)}.jpg"
+            if descargar(f["src"]["large2x"], ruta, 15 * 1024 * 1024):
+                USADOS.add(f["src"]["large2x"]); return ruta
+        except Exception: pass
+    return None
+
+# === NUEVO v16.2: búsqueda PORTRAIT para shorts ===
+def _buscar_pexels_portrait(queries, prefijo):
+    """Busca imagen en orientación PORTRAIT (vertical) para shorts"""
+    if not PEXELS_API_KEY: return None
+    random.shuffle(queries)
+    for q in queries[:5]:
+        try:
+            data = pexels_get("https://api.pexels.com/v1/search",
+                              {"query": q, "orientation": "portrait", "size": "large", "per_page": 10, "page": 1})
+            fotos = (data or {}).get("photos", [])
+            if not fotos: continue
+            cand = [f for f in fotos if f["src"]["large2x"] not in USADOS and f.get("width", 0) > 800]
             if not cand: continue
             f = random.choice(cand[:5])
             ruta = f"{prefijo}_{random.randint(1000,9999)}.jpg"
@@ -1259,10 +1268,142 @@ def crear_miniatura(tema_slug, portada_texto, sujeto, salida="miniatura.jpg", la
             img.convert("RGB").save(salida, "JPEG", quality=q, optimize=True)
             if os.path.getsize(salida) < 1_900_000: break
 
-        print(f"✅ Miniatura VIRAL [tema={tema_slug}, sujeto={sujeto}, {size_final}px]")
+        print(f"✅ Miniatura LARGO [tema={tema_slug}, sujeto={sujeto}, {size_final}px]")
         return True
     except Exception as e:
         print(f"❌ Miniatura: {e}"); return False
+
+# === NUEVO v16.2: MINIATURA SHORT vertical 720x1280 ===
+def crear_miniatura_short(tema_slug, portada_texto, historia_spec, salida="miniatura_short.jpg"):
+    """
+    Miniatura vertical 720x1280 específica de la historia del short.
+    - Sujeto: protagonista + lugar de ESTA historia (no rotación global)
+    - Texto: máximo 3 palabras, tercio superior (zona segura lejos de botones)
+    - Highlight amarillo en números
+    - Contraste extremo para celular
+    - JPG < 2MB
+    """
+    TW, TH = 720, 1280
+    color = color_por_tema(tema_slug)
+    try:
+        protagonista = historia_spec.get("protagonista", "").strip()
+        lugar = historia_spec.get("lugar", "").strip()
+        titulo_int = historia_spec.get("titulo_interno", "").strip()
+
+        # === 1) Queries específicas de ESTA historia ===
+        queries_rostro = []
+        if protagonista:
+            queries_rostro += [
+                f"{protagonista} scared face night",
+                f"{protagonista} terrified portrait dark",
+                f"terrified {protagonista} face",
+            ]
+        if lugar:
+            queries_rostro += [
+                f"terrified person {lugar} night",
+                f"scared face {lugar} dark",
+            ]
+        queries_rostro += [
+            "terrified woman face dark night",
+            "screaming person dark horror",
+            "frightened eyes closeup dark",
+        ]
+
+        queries_escena = []
+        if protagonista and lugar:
+            queries_escena.append(f"{protagonista} {lugar} night")
+        if protagonista:
+            queries_escena.append(f"{protagonista} alone dark night")
+        if lugar:
+            queries_escena.append(f"abandoned {lugar} night dark")
+        queries_escena += [
+            "abandoned house dark night",
+            "creepy hallway dark",
+            "dark forest fog night",
+        ]
+
+        # Prioridad: rostro con emoción > escena del lugar/oficio
+        img_path = (_buscar_pexels_portrait(queries_rostro, "temp_short_cara") or
+                    _buscar_pexels_portrait(queries_escena, "temp_short_escena"))
+
+        # === 2) Cargar / generar base ===
+        if img_path and os.path.exists(img_path):
+            img = Image.open(img_path).convert("RGB")
+            img = ImageOps.fit(img, (TW, TH), Image.LANCZOS)
+        else:
+            img = Image.new("RGB", (TW, TH), (8, 10, 20))
+            for y in range(TH):
+                c = (int(5 + 20*y/TH), int(10 + 25*y/TH), int(20 + 35*y/TH))
+                ImageDraw.Draw(img).line([(0, y), (TW, y)], fill=c)
+
+        # === 3) Post-proceso AGRESIVO para celular ===
+        img = ImageEnhance.Contrast(img).enhance(1.6)
+        img = ImageEnhance.Color(img).enhance(1.5)
+        img = ImageEnhance.Sharpness(img).enhance(2.8)
+        img = ImageEnhance.Brightness(img).enhance(1.2)
+
+        # === 4) Gradiente desde ARRIBA (texto va arriba, sujeto visible abajo) ===
+        grad = Image.new("L", (TW, TH), 0)
+        gd = ImageDraw.Draw(grad)
+        for y in range(TH):
+            # Oscuro arriba (y=0 → 230), transparente a partir del 45% (para dejar ver al sujeto)
+            v = int(230 * max(0, 1 - (y / (TH * 0.45))))
+            gd.line([(0, y), (TW, y)], fill=v)
+        img = Image.composite(Image.new("RGB", (TW, TH), (0, 0, 0)), img, grad).convert("RGBA")
+
+        # === 5) Texto: máximo 3 palabras, ENORME, en tercio superior ===
+        palabras = portada_texto.upper().split()[:3]
+        lineas = dividir_lineas(palabras)
+
+        # Zona segura: ancho total menos márgenes, alto limitado al 30% superior
+        x_inicio = 30
+        max_w = TW - 60
+        max_h = int(TH * 0.30)
+
+        size_final = 80
+        for size in range(200, 60, -10):
+            font = obtener_fuente(size, 0)
+            cajas = [font.getbbox(l) for l in lineas]
+            ancho_max = max(b[2]-b[0] for b in cajas)
+            alto = sum(b[3]-b[1] for b in cajas) + 20*(len(lineas)-1)
+            if ancho_max <= max_w and alto <= max_h:
+                size_final = size; break
+
+        font = obtener_fuente(size_final, 0)
+        cajas = [font.getbbox(l) for l in lineas]
+        alto_total = sum(b[3]-b[1] for b in cajas) + 20*(len(lineas)-1)
+
+        # Posición: tercio superior, empezando desde y=60
+        y = 60
+        draw = ImageDraw.Draw(img)
+        borde = max(12, size_final // 10)
+
+        for i_l, (l, b) in enumerate(zip(lineas, cajas)):
+            ancho_l = b[2]-b[0]
+            x = x_inicio + (max_w - ancho_l) // 2
+            yy = y - b[1]
+
+            # Highlight amarillo en números, color tema en última palabra, blanco en el resto
+            if re.search(r"\d", l):
+                fill = (255, 220, 0)
+            elif i_l == len(lineas) - 1:
+                fill = color
+            else:
+                fill = (255, 255, 255)
+
+            draw.text((x, yy), l, font=font, fill=fill,
+                     stroke_width=borde, stroke_fill=(0, 0, 0))
+            y += (b[3]-b[1]) + 20
+
+        # === 6) Guardar JPG < 2MB ===
+        for q in (94, 90, 86, 82, 78, 74, 70, 66, 62):
+            img.convert("RGB").save(salida, "JPEG", quality=q, optimize=True)
+            if os.path.getsize(salida) < 1_900_000: break
+
+        print(f"✅ Miniatura SHORT [tema={tema_slug}, oficio={protagonista}, lugar={lugar}, {size_final}px]")
+        return True
+    except Exception as e:
+        print(f"❌ Miniatura SHORT: {e}"); return False
 
 # ================= SEO =================
 def _ascii_tag(t):
@@ -1427,6 +1568,7 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
 - [ ] **Comentario fijado** → fijar el texto con link: "📖 Video completo 👉 https://youtu.be/{vid_largo}"
 - [ ] Verificar que descripción del Short tiene link al largo
 - [ ] Verificar tags 12-15 en el Short
+- [ ] **Miniatura vertical** ya subida automáticamente (revisar en Studio)
 """)
     shorts_section = "".join(shorts_lines)
 
@@ -1497,6 +1639,7 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
         f"## 📱 SHORTS - Pendientes de Video Relacionado",
         f"",
         f"Los shorts están subidos y programados. Solo falta configurar el video relacionado MANUALMENTE (la API no lo permite).",
+        f"Las miniaturas verticales específicas de cada historia ya fueron subidas automáticamente.",
         shorts_section,
         f"---",
         f"",
@@ -1524,7 +1667,7 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
         f"",
         f"---",
         f"",
-        f"**Generado por bot_youtube.py v16.1**",
+        f"**Generado por bot_youtube.py v16.2**",
     ]
     with open(PENDIENTES_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(lineas))
@@ -1785,8 +1928,10 @@ def seleccionar_fondo(estado):
     return None
 
 def limpiar_temporales():
+    """v16.2: limpia también miniatura_short_*.jpg"""
     for f in os.listdir("."):
-        if f.startswith("temp_") or f in ("miniatura.jpg", "subtitulos.srt"):
+        if (f.startswith("temp_") or f.startswith("miniatura_short_") or
+            f in ("miniatura.jpg", "subtitulos.srt")):
             try: os.remove(f)
             except OSError: pass
 
@@ -1823,7 +1968,6 @@ def deberia_preparar(estado):
     return True
 
 def revisar_metricas(youtube, estado):
-    """v16.1: usa métricas válidas de Analytics API"""
     ultimo = estado.get("ultimo_video_id")
     fecha = estado.get("ultima_fecha_largo")
     if not ultimo or not fecha: return
@@ -1836,7 +1980,6 @@ def revisar_metricas(youtube, estado):
     if m24:
         print(f"   Vistas 24h: {m24['views_24h']} | Ret {m24['retencion_24h_pct']}% | Dur prom {m24['duracion_prom_24h_seg']}s")
 
-        # Sin CTR por API (solo en Studio). Usar retención como proxy.
         if m24["views_24h"] >= 100 and m24["retencion_24h_pct"] < 25:
             cambios_previos = next((m for m in estado.get("metricas_48h", [])
                                     if m.get("video_id") == ultimo), {})
@@ -1855,14 +1998,12 @@ def revisar_metricas(youtube, estado):
 
 def ejecutar_compilacion(youtube, estado):
     print("=" * 70)
-    print(f"👻 SOMBRAS v16.1 — Preparación 3 días antes")
+    print(f"👻 SOMBRAS v16.2 — Preparación 3 días antes + miniatura short")
     print(f"📅 {datetime.now(TZ):%Y-%m-%d %H:%M}")
     print(f"🧪 DRY_RUN: {DRY_RUN}")
     print("=" * 70)
 
     if not DRY_RUN:
-        # FIX 4: actualizar_descripcion_canal comentada (scope insuficiente)
-        # actualizar_descripcion_canal(youtube)  # requiere scope youtube completo
         revisar_metricas(youtube, estado)
 
     fecha_largo = proximo_slot(DIAS_ANTICIPACION_LARGO, HORA_COMPILACION)
@@ -1879,7 +2020,7 @@ def ejecutar_compilacion(youtube, estado):
     layout = elegir_layout_miniatura(estado)
     tema_cat = next((cat for cat, slugs in CATEGORIAS_TEMAS.items() if tema["tema"] in slugs), "muerte_panteon")
     sujeto = elegir_sujeto_miniatura(estado, tema_cat)
-    print(f"🖼️  Sujeto miniatura: {sujeto}")
+    print(f"🖼️  Sujeto miniatura largo: {sujeto}")
 
     plan = generar_plan_compilacion(tema, tipo_texto, estado)
     titulo_final = elegir_titulo_final(plan, tema, NUM_HISTORIAS)
@@ -1898,7 +2039,6 @@ def ejecutar_compilacion(youtube, estado):
     for i, hist in enumerate(plan["historias"][:NUM_HISTORIAS]):
         es_fuerte = i in (0, NUM_HISTORIAS - 1)
         print(f"   ✍️ {i+1}/{NUM_HISTORIAS} [{'FUERTE' if es_fuerte else 'media'}]")
-        # === FIX 1: 1500 palabras (antes 650) ===
         d = generar_historia(i, hist, estructuras[i], aperturas[i], 1500,
                              es_fuerte, usados_2014, usados_333, reducir)
         usados_2014 = usados_2014 or d["usar_2014"]
@@ -2062,6 +2202,31 @@ def ejecutar_compilacion(youtube, estado):
                 vid_short = subir_video(youtube, res["ruta"], sd["titulo"][:88] + " #Shorts",
                                         desc_short, tags_short, utc_iso(fecha_short))
 
+                # === NUEVO v16.2: Miniatura vertical específica de la historia del short ===
+                try:
+                    short_spec = plan["historias"][idx] if idx < len(plan["historias"]) else {}
+                    # Rotar portada para no repetir la misma frase entre los 3 shorts
+                    portadas_disp = plan.get("palabras_portada", [])
+                    if portadas_disp:
+                        portadas_rotadas = portadas_disp[i:] + portadas_disp[:i]
+                    else:
+                        portadas_rotadas = []
+                    portada_short = _elegir_portada_valida(portadas_rotadas, sd["titulo"])
+                    min_short_path = f"miniatura_short_{i+1}.jpg"
+                    print(f"   🖼️  Miniatura SHORT {i+1} (720x1280) '{portada_short}'...")
+                    if crear_miniatura_short(tema["tema"], portada_short, short_spec, min_short_path):
+                        try:
+                            youtube.thumbnails().set(
+                                videoId=vid_short,
+                                media_body=MediaFileUpload(min_short_path, mimetype="image/jpeg")
+                            ).execute()
+                            print(f"   ✅ Short {i+1}: miniatura vertical subida")
+                        except Exception as e:
+                            print(f"   ⚠️ Upload miniatura short {i+1}: {e}")
+                except Exception as e:
+                    print(f"   ⚠️ Generando miniatura short {i+1}: {e}")
+
+                # Comentario con link al largo
                 try:
                     youtube.commentThreads().insert(
                         part="snippet",
