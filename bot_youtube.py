@@ -15,6 +15,8 @@ except ImportError: json5 = None
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # ================= CONFIG =================
+BOT_VERSION = "v16.5.1"
+
 TZ = ZoneInfo("America/Mexico_City")
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
 DEEPSEEK_MODEL   = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
@@ -295,7 +297,6 @@ ESCENAS_FALLBACK = {
     "resolucion": ["sunrise fog road", "dawn empty street", "morning mist forest", "walking away silhouette dawn"],
 }
 
-# v16.5 FIX D4: traducción ES→EN para búsqueda temática
 _TEMA_A_EN = {
     "morgue": "morgue", "hospital": "hospital", "sanatorio": "abandoned asylum",
     "cementerio": "cemetery", "hacienda": "colonial hacienda", "nahual": "shapeshifter wolf",
@@ -597,7 +598,6 @@ def _puntuar_titulo(titulo, fuente):
     if re.match(r"^(no|nunca|jam[aá]s)\s+\w+", tl): s -= 3
     return s
 
-# v16.5 FIX D5: retorna (mejor, top5) para que usuario puntúe
 def elegir_titulo_final(plan, tema, n_hist):
     cands = _generar_titulos_candidatos(plan, tema, n_hist)
     cands = [c for c in cands if c["titulo"] and not titulo_largo_ya_publicado(c["titulo"])]
@@ -742,7 +742,7 @@ Historia completa:"""
     raise RuntimeError(f"Historia {idx+1} falló")
 
 def ordenar_por_fuerza(historias_data, plan):
-    """FIX: permutación única sin duplicados."""
+    """Permutación única sin duplicados. Reordena historias_data y plan['historias'] juntos."""
     n = len(historias_data)
     scores = []
     for i, h in enumerate(historias_data):
@@ -1158,7 +1158,6 @@ def _buscar_pexels_portrait(queries, prefijo):
         except Exception: pass
     return None
 
-# v16.5 FIX D4: búsqueda temática con traducción
 def buscar_rostro_terror_temático(tema_slug):
     en_tema = _TEMA_A_EN.get(tema_slug, tema_slug)
     queries = [
@@ -1218,7 +1217,6 @@ def _portada_es_especifica(texto):
     if any(len(w) > 3 and w.isupper() for w in up.split()): return True
     return False
 
-# v16.5 FIX D4: máx 3 palabras forzado
 def _truncar_en_palabra(texto, max_len=25, max_words=3):
     texto = texto.strip()
     palabras = texto.split()
@@ -1244,7 +1242,6 @@ def crear_miniatura(tema_slug, portada_texto, sujeto, salida="miniatura.jpg", la
     color = color_por_tema(tema_slug)
     try:
         if sujeto == "rostro":
-            # v16.5 FIX D4: búsqueda temática primero
             img_path = (buscar_rostro_terror_temático(tema_slug) or
                         buscar_rostro_terror_fuerte(tema_slug) or
                         buscar_rostro_terror(tema_slug) or
@@ -1331,7 +1328,6 @@ def crear_miniatura_short(tema_slug, portada_texto, historia_spec, salida="minia
         protagonista = historia_spec.get("protagonista", "").strip()
         lugar = historia_spec.get("lugar", "").strip()
 
-        # v16.5 FIX D4: usar traducción EN del tema
         en_tema = _TEMA_A_EN.get(tema_slug, tema_slug)
         queries_rostro = [f"{en_tema} scared face night"]
         if protagonista:
@@ -1416,7 +1412,7 @@ def crear_miniatura_short(tema_slug, portada_texto, historia_spec, salida="minia
     except Exception as e:
         print(f"❌ Miniatura SHORT: {e}"); return False
 
-  # ================= SEO =================
+# ================= SEO =================
 def _ascii_tag(t):
     nfd = unicodedata.normalize('NFD', str(t))
     sin = ''.join(c for c in nfd if unicodedata.category(c) != 'Mn')
@@ -1453,9 +1449,7 @@ def construir_tags(plan, tema, es_short=False):
     tags = _sanitizar_tags(tags, max_tags=15, max_chars_tag=50, max_words=6, shuffle=False)
     return tags[:15]
 
-# === v16.5 FIX D3: tags específicos de ESTA historia (no de la primera) ===
 def construir_tags_short(plan, tema, historia_idx):
-    """Tags específicos del short basados en SU historia (lugar/oficio/keyword)."""
     tags = ["historia de terror corta"]
     tags.extend(TAGS_FUERTES_NICHO)
     tags.append(tema["keyword_tema"])
@@ -1466,8 +1460,7 @@ def construir_tags_short(plan, tema, historia_idx):
         oficio = h.get("protagonista", "").strip().lower()
         keyword_h = h.get("keyword_historia", "").strip().lower()
 
-        if lugar:
-            tags.append(f"terror en {lugar}")
+        if lugar: tags.append(f"terror en {lugar}")
         if oficio and oficio not in ("velador", "taxista", "guardia de seguridad"):
             tags.append(f"terror {oficio}")
         if keyword_h and len(keyword_h.split()) >= 2:
@@ -1494,7 +1487,6 @@ def _tiene_spoiler(texto):
     return any(term in tl for term in SPOILER_TERMS)
 
 def _sanitize_hashtags(raw):
-    """v16.5: solo hashtags válidos (empiezan con #), máx 5."""
     if not raw: return ""
     parts = str(raw).split()
     hashtags = [p.strip() for p in parts if p.strip().startswith("#")]
@@ -1583,9 +1575,8 @@ def generar_resumen_md(plan, tema, duracion_min):
         f.write("\n".join(lineas))
     print(f"✅ Resumen: {RESUMEN_FILE}")
 
-# ================= DESCRIPCIÓN (v16.5 FIX D2) =================
+# ================= DESCRIPCIÓN (v16.5.1) =================
 def validar_descripcion_limpia(descripcion, es_short=False):
-    """v16.5: valida que descripción no tenga tags pegados, links rotos, ni campos vacíos."""
     errores = []
 
     if "sub_confirmation=1" in descripcion:
@@ -1628,11 +1619,16 @@ def validar_descripcion_limpia(descripcion, es_short=False):
     return (len(errores) == 0), "; ".join(errores) if errores else "OK"
 
 def construir_descripcion(plan, tema, caps_ts, duracion_total):
-    kw_prim = KEYWORD_PRIMARIA
-    kw_tema = tema["keyword_tema"]
+    """v16.5.1: descripción pública CORTA.
+    - SIN resumen spoiler (no 'En esta compilación de 5 historias...')
+    - SIN keyword stuffing (no línea 'keyword | keyword')
+    - SIN lista de tags (tags van solo en el campo de etiquetas de YouTube)
+    - Hashtags máximo 5
+    - Capítulos con nombre y lugar, tomados de caps_ts (que viene de segs reales)
+    """
     gancho = plan.get("descripcion_gancho", "").strip()
     oficio = plan["historias"][0].get("protagonista", "") if plan.get("historias") else ""
-    lugar = plan["historias"][0].get("lugar", "") if plan.get("historias") else ""
+    lugar  = plan["historias"][0].get("lugar", "")        if plan.get("historias") else ""
 
     if _tiene_spoiler(gancho):
         print("⚠️ Gancho con spoiler, reemplazando")
@@ -1640,19 +1636,14 @@ def construir_descripcion(plan, tema, caps_ts, duracion_total):
     if not gancho:
         gancho = f"Un {oficio} de {lugar} cuenta lo que vio. Y no es lo único."
 
-    linea1 = f"{kw_prim.capitalize()} | {kw_tema.capitalize()}"
-    linea2 = gancho
     capitulos = "\n".join(f"{ts} {t}" for ts, t in caps_ts)
-    contexto = random.choice(EDITORIAL_CONTEXTS)
-    resumen_block = construir_resumen_block(plan, tema)
+    contexto  = random.choice(EDITORIAL_CONTEXTS)
 
     partes = [
-        resumen_block, "",
-        linea1, linea2,
+        gancho,
         f"📖 {contexto}",
         f"🔔 Suscríbete: {CANAL_LINK}?sub_confirmation=1",
         f"⏰ CAPÍTULOS\n{capitulos}",
-        f"📌 Tema: {kw_tema}",
         "🌙 Ideal para escuchar antes de dormir.",
         "🎙️ Contenido con asistencia de IA. Relatos compartidos por la comunidad.",
     ]
@@ -1664,7 +1655,6 @@ def construir_descripcion(plan, tema, caps_ts, duracion_total):
     return "\n\n".join(p for p in partes if p and p.strip())[:4900]
 
 def construir_desc_short(resumen_short, vid_largo, hashtags_raw):
-    """v16.5: descripción de short LIMPIA (sin tags pegados, links limpios)."""
     hashtags_clean = _sanitize_hashtags(hashtags_raw)
     if "#Shorts" not in hashtags_clean and len(hashtags_clean.split()) < 5:
         hashtags_clean = (hashtags_clean + " #Shorts").strip() if hashtags_clean else "#Shorts"
@@ -1701,7 +1691,6 @@ def generar_srt(segs, ruta):
 
 # ================= SHORTS =================
 def generar_short_script(historia_texto, titulo_interno, idx, max_words=85):
-    """v16.5: shorts 32-38s reales. 70-85 palabras. Cierre en bucle."""
     prompt = f"""De este relato de terror mexicano, escribe UN guion para Short de 32-38 segundos MÁXIMO.
 
 HISTORIA:
@@ -1715,7 +1704,7 @@ HISTORIA:
 - PROHIBIDO empezar con contexto, "te voy a contar", "bienvenidos", "imagínate"
 - UN SOLO SUSTO (no dos, no tres). Un susto concreto, específico.
 - Corta ANTES del desenlace
-- CIERRE EN BUCLE: la última frase conecta naturalmente con la primera, así al repetirse el video el loop es fluido. Ejemplo: si empieza "Abrí la puerta a las 3:33 AM", termina "...y cada noche a las 3:33 AM vuelvo a abrir esa puerta."
+- CIERRE EN BUCLE: la última frase conecta naturalmente con la primera, así al repetirse el video el loop es fluido.
 - Título máx 55 caracteres con keyword
 - 4 hashtags
 
@@ -1734,7 +1723,6 @@ SOLO JSON: {{"titulo": "...", "guion": "...", "hashtags": "#tag1 #tag2 #tag3 #ta
     return None
 
 def validar_duracion_short(ruta):
-    """v16.5: duración real del MP4 en segundos. None si falla."""
     try:
         clip = VideoFileClip(ruta, audio=False)
         dur = clip.duration
@@ -1745,7 +1733,6 @@ def validar_duracion_short(ruta):
         return None
 
 def crear_short(guion, titulo, hashtags, fondo, idx, salida):
-    """v16.5: shorts ≤40s. Pausas cortas. Valida duración MP4."""
     print(f"   📱 Short {idx}: {len(guion.split())} palabras")
     textos = dividir_en_segmentos(guion)
     if not textos: return None
@@ -1801,7 +1788,7 @@ def crear_short(guion, titulo, hashtags, fondo, idx, salida):
     print(f"   ✅ Short {idx}: {dur_real:.1f}s (dentro de 32-40s)")
     return {"ruta": salida, "titulo": titulo, "hashtags": hashtags, "duracion": dur_real}
 
-# ================= VALIDACIONES =================
+# ================= VALIDACIONES (v16.5.1) =================
 def validar_capitulos(caps_ts):
     if not caps_ts: return False, "Sin capítulos"
     vistos = set()
@@ -1811,36 +1798,44 @@ def validar_capitulos(caps_ts):
         vistos.add(nombre.strip())
     return True, "OK"
 
-# === v16.5 FIX D1: caps_ts vs orden REAL del audio ===
 def validar_orden_audio_vs_caps(segs, caps_ts, n_hist):
-    """v16.5: valida caps_ts crecientes Y coincidiendo con orden real del audio."""
+    """v16.5.1: caps vs orden REAL del audio. Bloquea upload si algo no coincide.
+
+    Checks:
+      1) Historias base {0..n_hist-1} presentes en segs (tolera historias extra fusionadas)
+      2) Orden de primera aparición de historias base == [0..n_hist-1]
+      3) caps_ts estrictamente crecientes por tiempo
+      4) cap i ↔ seg hist_ini de historia==i en ese minuto
+    """
     if not caps_ts or len(caps_ts) != n_hist:
         return False, f"caps_ts tiene {len(caps_ts)} entradas, se esperan {n_hist}"
 
-    # 1) Todas las historias aparecen en segs
+    # 1) Historias base presentes (tolerar extra >= n_hist)
     hists_in_segs = set()
     for s in segs:
         h = s.get("historia")
-        if h is not None and not s.get("bumper"): hists_in_segs.add(h)
-    if hists_in_segs != set(range(n_hist)):
-        return False, f"Historias en segs {sorted(hists_in_segs)} ≠ esperadas {list(range(n_hist))}"
+        if h is not None and not s.get("bumper"):
+            hists_in_segs.add(h)
+    if not set(range(n_hist)).issubset(hists_in_segs):
+        faltan = set(range(n_hist)) - hists_in_segs
+        return False, f"Faltan historias en segs: {sorted(faltan)}"
 
-    # 2) Orden de primera aparición = [0, 1, ..., n_hist-1]
+    # 2) Orden de primera aparición de historias base == [0..n_hist-1]
     order_seen, seen = [], set()
     for s in segs:
         h = s.get("historia")
-        if h is not None and not s.get("bumper") and h not in seen:
+        if h is not None and not s.get("bumper") and h < n_hist and h not in seen:
             order_seen.append(h); seen.add(h)
     if order_seen != list(range(n_hist)):
         return False, f"Orden real de historias en audio: {order_seen} ≠ {list(range(n_hist))}"
 
-    # 3) caps_ts estrictamente crecientes por tiempo
     def parse_ts(ts_str):
-        partes = ts_str.split(":")
-        if len(partes) == 2: return int(partes[0]) * 60 + int(partes[1])
-        if len(partes) == 3: return int(partes[0]) * 3600 + int(partes[1]) * 60 + int(partes[2])
+        p = ts_str.split(":")
+        if len(p) == 2: return int(p[0]) * 60 + int(p[1])
+        if len(p) == 3: return int(p[0]) * 3600 + int(p[1]) * 60 + int(p[2])
         return None
 
+    # 3) caps_ts estrictamente crecientes
     tiempos = []
     for ts_str, _ in caps_ts:
         seg = parse_ts(ts_str)
@@ -1849,13 +1844,22 @@ def validar_orden_audio_vs_caps(segs, caps_ts, n_hist):
             return False, f"Capítulo '{ts_str}' no creciente respecto al anterior ({tiempos[-1]}s)"
         tiempos.append(seg)
 
-    # 4) Cada cap_ts corresponde a un segmento hist_ini real
-    for ts_str, _ in caps_ts:
-        seg = parse_ts(ts_str)
-        if seg is None: continue
-        found = any(abs(s["inicio"] - seg) < 0.5 and s.get("hist_ini") for s in segs)
-        if not found:
-            return False, f"Capítulo '{ts_str}' no corresponde a ningún hist_ini real"
+    # 4) Cap i ↔ seg hist_ini de historia==i en ese minuto
+    for cap_idx, (ts_str, nombre) in enumerate(caps_ts):
+        seg_t = parse_ts(ts_str)
+        if seg_t is None: continue
+        match = next(
+            (s for s in segs
+             if abs(s["inicio"] - seg_t) < 0.5
+             and s.get("hist_ini")
+             and s.get("historia") == cap_idx),
+            None,
+        )
+        if not match:
+            return False, (
+                f"Capítulo {cap_idx+1} ('{nombre}') a {ts_str} no coincide con "
+                f"hist_ini de historia={cap_idx}. Capítulos cruzados."
+            )
 
     return True, "OK"
 
@@ -1903,7 +1907,7 @@ def validar_antes_de_subir(titulo, miniatura, tags, plan, segs, caps_ts, descrip
     print("✅ Validaciones OK: 12-15 tags, miniatura, título específico, duración 40-55, capítulos, protagonistas masculinos, descripción limpia")
     return True
 
-# ================= PENDIENTES (v16.5 FIX D5) =================
+# ================= PENDIENTES =================
 def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
                           comentario_texto, resumen_texto, tema, duracion_min,
                           short_failures=None, manual_tasks=None, titulos_top5=None):
@@ -2020,7 +2024,7 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
         "- [ ] Identificar qué historia tiene mejor retención",
         "- [ ] Identificar qué capítulo se cae más", "",
         "---", "",
-        "**Generado por bot_youtube.py v16.5**",
+        f"**Generado por bot_youtube.py {BOT_VERSION}**",
     ]
     with open(PENDIENTES_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(lineas))
@@ -2061,7 +2065,6 @@ def subir_video(youtube, ruta, titulo, descripcion, tags, publish_at=None):
     return resp["id"]
 
 def extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=None):
-    """v16.5: retorna lista de tareas que fallaron por 403."""
     failed_tasks = []
 
     if miniatura and os.path.exists(miniatura):
@@ -2194,10 +2197,10 @@ def revisar_metricas(youtube, estado):
                 }])[-20:]
         if m24["retencion_24h_pct"] < 30: estado["reducir_historias"] = True
 
-# ================= EJECUCIÓN =================
+# ================= EJECUCIÓN (v16.5.1) =================
 def ejecutar_compilacion(youtube, estado):
     print("=" * 70)
-    print(f"👻 SOMBRAS v16.5 — Preparación 3 días + fixes v16.5")
+    print(f"👻 SOMBRAS {BOT_VERSION} — Preparación 3 días (desc corta + orden única)")
     print(f"📅 {datetime.now(TZ):%Y-%m-%d %H:%M}")
     print(f"🧪 DRY_RUN: {DRY_RUN}")
     print("=" * 70)
@@ -2222,7 +2225,6 @@ def ejecutar_compilacion(youtube, estado):
     print(f"🖼️  Sujeto miniatura largo: {sujeto}")
 
     plan = generar_plan_compilacion(tema, tipo_texto, estado)
-    # v16.5 FIX D5: elegir_titulo_final retorna (mejor, top5)
     titulo_final, titulos_top5 = elegir_titulo_final(plan, tema, NUM_HISTORIAS)
     plan["titulo_compilacion"] = titulo_final
     plan["titulos_top5"] = titulos_top5
@@ -2281,17 +2283,23 @@ def ejecutar_compilacion(youtube, estado):
 
     if total < DURACION_COMPILACION_MIN:
         deficit = (DURACION_COMPILACION_MIN - total) / 60
-        print(f"⚠️ {total/60:.1f} min < 40. Déficit {deficit:.1f}. Expandiendo...")
+        print(f"⚠️ {total/60:.1f} min < 40. Déficit {deficit:.1f}. Expandiendo última historia (fusión, sin índice nuevo)...")
         base = historias_data[-1]
-        prompt_exp = f"Añade 400 palabras a este relato de terror, mismo tono, con giro adicional. SOLO texto nuevo:\n\n{base[-800:]}"
+        prompt_exp = (f"Añade 400 palabras a este relato de terror, mismo tono, "
+                      f"con giro adicional. SOLO texto nuevo:\n\n{base[-800:]}")
         extra = llm(prompt_exp, temperature=0.85, max_tokens=1500)
         if extra:
             extra = limpiar_texto_narracion(extra)
-            idx_n = len(historias_data); historias_data.append(extra)
+            last_idx = NUM_HISTORIAS - 1
             nueva_voz = asignar_voces_por_historia(1)[0]
             nuevos = crear_segmentos([extra], [], [nueva_voz])
-            for s in nuevos: s["historia"] = idx_n; s["id"] = f"exp_{idx_n}_{random.randint(0,9999)}"
-            segs += sintetizar(nuevos); total = construir_timeline(segs)
+            for s in nuevos:
+                s["historia"] = last_idx   # fusión, NO índice NUM_HISTORIAS
+                s["hist_ini"] = False      # continuación, no abre capítulo
+                s["cap_ini"]  = False
+                s["id"] = f"exp_{last_idx}_{random.randint(0,9999)}"
+            segs += sintetizar(nuevos)
+            total = construir_timeline(segs)
 
     elif total > DURACION_COMPILACION_MAX:
         print(f"⚠️ {total/60:.1f} min > 55. Recortando...")
@@ -2305,7 +2313,8 @@ def ejecutar_compilacion(youtube, estado):
         "Esa fue la compilación de hoy. Si llegaste hasta el final, déjame un like.",
         "Si esta historia te movió algo, suscríbete. La siguiente compilación ya está lista.",
     ]
-    outro = [{"historia": NUM_HISTORIAS, "texto": random.choice(outro_textos), "hist_ini": True, "cap_ini": True,
+    outro = [{"historia": NUM_HISTORIAS - 1, "texto": random.choice(outro_textos),
+              "hist_ini": False, "cap_ini": False,
               "etapa": "resolucion", "id": "outro",
               "voz_config": {"voz": "es-MX-JorgeNeural", "tono": "-4Hz", "rate": "+2%"}}]
     segs += sintetizar(outro); total = construir_timeline(segs)
@@ -2321,7 +2330,7 @@ def ejecutar_compilacion(youtube, estado):
         n = max(1, round(s["dur"] / SEG_ESCENA))
         s["medios"] = obtener_medios(i, s["etapa"], consultas[i], n, tema)
 
-    # ===== v16.5 FIX D1: caps_ts DESPUÉS del audio, ordenados y validados =====
+    # ===== caps_ts DESPUÉS del audio, ordenados y validados (fuente única = segs) =====
     caps_ts = []
     for hi in range(len(historias_data)):
         primero = next((s for s in segs if s["historia"] == hi and s["hist_ini"]), None)
@@ -2332,33 +2341,45 @@ def ejecutar_compilacion(youtube, estado):
     caps_ts.sort(key=lambda x: x[0])
     if caps_ts: caps_ts[0] = ("00:00", caps_ts[0][1])
 
+    print("📋 ORDEN FINAL DE HISTORIAS (fuente única = segs):")
+    for i, (ts, nombre) in enumerate(caps_ts):
+        print(f"   {i+1}. [{ts}] {nombre}")
+
     ok_orden, msg_orden = validar_orden_audio_vs_caps(segs, caps_ts, NUM_HISTORIAS)
     if not ok_orden:
-        print(f"🚨 ORDEN AUDIO/CAPS INVÁLIDO: {msg_orden}. ABORTANDO upload.")
+        print(f"🚨 VALIDACIÓN ORDEN AUDIO/CAPS: FALLÓ → {msg_orden}")
+        print("🚨 ABORTANDO upload (no se sube nada).")
         return
-    print(f"✅ Orden audio vs caps coherente (crecientes, coinciden con [0..{NUM_HISTORIAS-1}])")
+    print(f"✅ VALIDACIÓN ORDEN AUDIO/CAPS: OK (caps crecientes y cap i ↔ historia i)")
 
     # ===== Tags largos =====
     tags = construir_tags(plan, tema)
     ok_tags, msg_tags = validar_tags(tags)
     if not ok_tags:
-        print(f"⚠️ Tags: {msg_tags}. Corrigiendo...")
+        print(f"⚠️ VALIDACIÓN TAGS: {msg_tags}. Corrigiendo a 12-15...")
         while len(tags) < 12:
             for e in KEYWORDS_GENERALES[:8] + [tema["keyword_tema"]]:
                 if e not in tags and len(tags) < 15: tags.append(e)
             if len(tags) >= 12: break
+        ok_tags2, msg_tags2 = validar_tags(tags)
+        if ok_tags2:
+            print(f"✅ VALIDACIÓN TAGS (tras corrección): OK ({len(tags)} tags)")
+        else:
+            print(f"🚨 VALIDACIÓN TAGS: SIGUE FALLANDO → {msg_tags2}")
+    else:
+        print(f"✅ VALIDACIÓN TAGS: OK ({len(tags)} tags)")
     print(f"🏷️  {len(tags)} tags: {', '.join(tags[:5])}...")
 
-    # ===== Descripción + validación =====
+    # ===== Descripción + validación ANTES de renderizar =====
     descripcion = construir_descripcion(plan, tema, caps_ts, total)
     srt = generar_srt(segs, "subtitulos.srt")
 
-    # v16.5 FIX D2: validar descripción ANTES de renderizar
     ok_desc, msg_desc = validar_descripcion_limpia(descripcion, es_short=False)
     if not ok_desc:
-        print(f"🚨 DESCRIPCIÓN INVÁLIDA: {msg_desc}. ABORTANDO upload.")
+        print(f"🚨 VALIDACIÓN DESCRIPCIÓN: FALLÓ → {msg_desc}")
+        print("🚨 ABORTANDO upload.")
         return
-    print(f"✅ Descripción limpia (sin tags pegados, links OK)")
+    print(f"✅ VALIDACIÓN DESCRIPCIÓN: OK (sin resumen spoiler, sin tag-list, links limpios)")
 
     # ===== Miniatura =====
     portada = _elegir_portada_valida(plan.get("palabras_portada", []), titulo_final)
@@ -2375,7 +2396,7 @@ def ejecutar_compilacion(youtube, estado):
 
     if DRY_RUN:
         print("\n" + "=" * 70)
-        print("🧪 DRY_RUN COMPLETO — no se subió nada")
+        print(f"🧪 DRY_RUN COMPLETO — {BOT_VERSION} — no se subió nada")
         print("=" * 70)
         print(f"Largo:     {filename} ({os.path.getsize(filename)/1024/1024:.1f} MB)")
         print(f"Miniatura: {miniatura or 'NO'}")
@@ -2391,8 +2412,9 @@ def ejecutar_compilacion(youtube, estado):
         return
 
     if not validar_antes_de_subir(titulo_final, miniatura, tags, plan, segs, caps_ts, descripcion=descripcion):
-        print("🚨 Abortando upload.")
+        print("🚨 VALIDACIÓN PRE-UPLOAD FALLÓ. Abortando upload.")
         return
+    print("✅ VALIDACIÓN PRE-UPLOAD: OK")
 
     playlist_id, playlist_failed = crear_o_obtener_playlist(youtube, f"Historias de Terror {tema['titulo_tema']}")
 
@@ -2404,7 +2426,7 @@ def ejecutar_compilacion(youtube, estado):
 
     manual_tasks = list(failed_tasks)
     if playlist_failed:
-        manual_tasks.append(f"Crear playlist 'Historias de Terror {tema['titulo_titulo']}' y agregar https://youtu.be/{vid_largo}")
+        manual_tasks.append(f"Crear playlist 'Historias de Terror {tema['titulo_tema']}' y agregar https://youtu.be/{vid_largo}")
 
     shorts_info = []
     short_failures = []
@@ -2428,7 +2450,6 @@ def ejecutar_compilacion(youtube, estado):
                         print(f"   ⚠️ Short {i+1} intento {attempt+1}: rechazado (>40s)")
                         continue
 
-                    # v16.5 FIX D3: tags específicos de ESTA historia
                     tags_short = construir_tags_short(plan, tema, idx)
                     ok_s, msg_s = validar_tags(tags_short)
                     if not ok_s:
@@ -2439,10 +2460,8 @@ def ejecutar_compilacion(youtube, estado):
                             if len(tags_short) >= 12: break
 
                     resumen_short = construir_resumen_short(idx, plan, tema)
-                    # v16.5 FIX D2: desc_short construido LIMPIO
                     desc_short = construir_desc_short(resumen_short, vid_largo, sd.get("hashtags", ""))
 
-                    # v16.5 FIX D2: validar descripción del short
                     ok_ds, msg_ds = validar_descripcion_limpia(desc_short, es_short=True)
                     if not ok_ds:
                         print(f"   🚨 Short {i+1}: descripción inválida: {msg_ds}. Rechazado.")
@@ -2456,7 +2475,6 @@ def ejecutar_compilacion(youtube, estado):
                                             desc_short, tags_short, utc_iso(fecha_short))
                     print(f"   🔗 LINK SHORT {i+1}: https://youtu.be/{vid_short}")
 
-                    # Miniatura vertical específica
                     try:
                         short_spec = plan["historias"][idx] if idx < len(plan["historias"]) else {}
                         portadas_disp = plan.get("palabras_portada", [])
@@ -2474,7 +2492,6 @@ def ejecutar_compilacion(youtube, estado):
                     except Exception as e:
                         print(f"   ⚠️ Generando miniatura short {i+1}: {e}")
 
-                    # Comentario con link al largo
                     try:
                         youtube.commentThreads().insert(
                             part="snippet",
@@ -2518,10 +2535,10 @@ def ejecutar_compilacion(youtube, estado):
         shorts_info, comentario, resumen_texto, tema, total/60,
         short_failures=short_failures,
         manual_tasks=manual_tasks,
-        titulos_top5=titulos_top5,  # v16.5 FIX D5
+        titulos_top5=titulos_top5,
     )
 
-       # ===== Guardar estado =====
+    # ===== Guardar estado =====
     estado["ultima_preparacion"] = datetime.now(TZ).isoformat()
     estado["ultima_fecha_largo"] = fecha_largo.isoformat()
     estado["ultimo_video_id"] = vid_largo
@@ -2554,7 +2571,7 @@ def main():
     limpiar_temporales()
     estado = cargar_estado()
 
-    print(f"🧪 DRY_RUN: {DRY_RUN}")
+    print(f"🧪 DRY_RUN: {DRY_RUN} | {BOT_VERSION}")
 
     if FORCE_PUBLISH and not DRY_RUN:
         print("⚡ FORCE_PUBLISH → preparando ahora")
