@@ -39,7 +39,8 @@ RESUMEN_FILE         = "resumen.md"
 DRY_RUN            = os.getenv("DRY_RUN", "false").lower() == "true"
 FORCE_PUBLISH      = os.getenv("FORCE_PUBLISH", "false").lower() == "true"
 CICLO_DIAS         = int(os.getenv("CICLO_DIAS", "4"))
-HORA_COMPILACION   = int(os.getenv("HORA_COMPILACION", "21"))
+HORA_COMPILACION   = int(os.getenv("HORA_COMPILACION", "19"))
+MINUTO_COMPILACION = int(os.getenv("MINUTO_COMPILACION", "30"))
 HORA_SHORT         = int(os.getenv("HORA_SHORT", "12"))
 
 DIAS_ANTICIPACION_LARGO = 3
@@ -2057,9 +2058,9 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
     print(f"✅ Pendientes: {PENDIENTES_FILE}")
 
 # ================= PUBLICACIÓN =================
-def proximo_slot(dias_offset, hora):
+def proximo_slot(dias_offset, hora, minuto=0):
     ahora = datetime.now(TZ)
-    return (ahora + timedelta(days=dias_offset)).replace(hour=hora, minute=0, second=0, microsecond=0)
+    return (ahora + timedelta(days=dias_offset)).replace(hour=hora, minute=minuto, second=0, microsecond=0)
 
 def utc_iso(dt):
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -2240,7 +2241,7 @@ def ejecutar_compilacion(youtube, estado):
     if not DRY_RUN:
         revisar_metricas(youtube, estado)
 
-    fecha_largo = proximo_slot(DIAS_ANTICIPACION_LARGO, HORA_COMPILACION)
+    fecha_largo = proximo_slot(DIAS_ANTICIPACION_LARGO, HORA_COMPILACION, MINUTO_COMPILACION)
     fechas_shorts = [proximo_slot(DIAS_ANTICIPACION_SHORT + i, HORA_SHORT) for i in range(3)]
 
     print(f"📅 Largo programado: {fecha_largo:%Y-%m-%d %H:%M} CDMX")
