@@ -58,7 +58,8 @@ jobs:
           DRY_RUN:            ${{ github.event.inputs.dry_run || 'false' }}
           FORCE_PUBLISH:      ${{ github.event.inputs.force_publish || 'false' }}
           CICLO_DIAS:         '4'
-          HORA_COMPILACION:   '21'
+          HORA_COMPILACION:   '19'
+          MINUTO_COMPILACION: '30'
           HORA_SHORT:         '12'
         run: python bot_youtube.py
 
