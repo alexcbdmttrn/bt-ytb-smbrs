@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import asyncio, bisect, json, os, random, re, sys, time, traceback, unicodedata, ssl, socket
+import asyncio, bisect, hashlib, json, os, random, re, sys, time, traceback, unicodedata, ssl, socket
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import edge_tts, numpy as np, requests, urllib3
@@ -513,6 +513,34 @@ def analizar_metrics_24h(youtube, video_id):
                 "retencion_24h_pct": round(avg_pct * 100, 1), "minutos_vistos_24h": int(minutes)}
     except Exception as e:
         print(f"⚠️ Analytics 24h: {e}"); return None
+
+
+def subir_short_cloudinary(ruta, public_id):
+    """Sube el MP4 del Short a Cloudinary y devuelve URL directa publica."""
+    if not (CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET):
+        print("   ⚠️ Cloudinary sin configurar (faltan secrets), se omite TikTok/Facebook")
+        return None
+    ts = str(int(time.time()))
+    folder = "sombras-shorts"
+    firma_base = f"folder={folder}&public_id={public_id}&timestamp={ts}{CLOUDINARY_API_SECRET}"
+    firma = hashlib.sha1(firma_base.encode()).hexdigest()
+    url = f"https://api.cloudinary.com/v1_1/{CLOUDINARY_CLOUD_NAME}/video/upload"
+    with open(ruta, "rb") as f:
+        r = requests.post(url, files={"file": f}, data={
+            "api_key": CLOUDINARY_API_KEY, "timestamp": ts,
+            "folder": folder, "public_id": public_id, "signature": firma,
+        }, timeout=180)
+    r.raise_for_status()
+    return r.json().get("secure_url")
+
+def avisar_make(payload):
+    """Manda el Short a Make (router TikTok + Facebook)."""
+    if not MAKE_WEBHOOK_URL:
+        print("   ⚠️ MAKE_WEBHOOK_URL sin configurar, se omite aviso a Make")
+        return False
+    r = requests.post(MAKE_WEBHOOK_URL, json=payload, timeout=30)
+    r.raise_for_status()
+    return True
 
 # ================= ELECCIÓN DE TEMA =================
 def elegir_tema_compilacion(estado):
@@ -2520,6 +2548,29 @@ def ejecutar_compilacion(youtube, estado):
                     vid_short = subir_video(youtube, res["ruta"], (sd["titulo"].replace("#Shorts", "").strip()[:88] + " #Shorts"),
                                             desc_short, tags_short, utc_iso(fecha_short))
                     print(f"   🔗 LINK SHORT {i+1}: https://youtu.be/{vid_short}")
+
+                    # TikTok + Facebook via Cloudinary -> Make
+                    try:
+                        mp4_url = subir_short_cloudinary(res["ruta"], f"{vid_largo}_short{i+1}")
+                        if mp4_url:
+                            print(f"   ☁️ Cloudinary Short {i+1}: {mp4_url}")
+                            fecha_tiktok = fecha_short.replace(hour=18, minute=0)
+                            fecha_facebook = fecha_short.replace(hour=20, minute=0)
+                            avisar_make({
+                                "mp4_url": mp4_url,
+                                "titulo": sd["titulo"],
+                                "hashtags": sd.get("hashtags", ""),
+                                "youtube_short": f"https://youtu.be/{vid_short}",
+                                "youtube_compilacion": f"https://youtu.be/{vid_largo}",
+                                "fecha_youtube": fecha_short.isoformat(),
+                                "fecha_tiktok": fecha_tiktok.isoformat(),
+                                "fecha_facebook": fecha_facebook.isoformat(),
+                                "contenido_ia": True,
+                            })
+                            print(f"   📤 Make avisado Short {i+1} (TikTok 18:00, Facebook 20:00)")
+                    except Exception as e:
+                        print(f"   ⚠️ Cloudinary/Make Short {i+1}: {e}")
+                        manual_tasks.append(f"Subir Short {i+1} a TikTok/Facebook manual (fallo Cloudinary/Make: {e})")
 
                     try:
                         short_spec = plan["historias"][idx] if idx < len(plan["historias"]) else {}
