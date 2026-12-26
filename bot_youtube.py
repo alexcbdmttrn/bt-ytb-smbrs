@@ -15,14 +15,17 @@ except ImportError: json5 = None
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # ================= CONFIG =================
-BOT_VERSION = "v16.5.1"
+BOT_VERSION = "v16.5.2-audit"
 
 TZ = ZoneInfo("America/Mexico_City")
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
 DEEPSEEK_MODEL   = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 DEEPSEEK_URL     = "https://api.deepseek.com/v1/chat/completions"
 PEXELS_API_KEY   = os.getenv("PEXELS_API_KEY")
-YOUTUBE_USER_TOKEN = json.loads(os.getenv("YOUTUBE_USER_TOKEN") or "{}")
+try:
+    YOUTUBE_USER_TOKEN = json.loads(os.getenv("YOUTUBE_USER_TOKEN") or "{}")
+except json.JSONDecodeError:
+    YOUTUBE_USER_TOKEN = {}  # verificar_envs() lo reporta sin tumbar el import
 FACEBOOK_LINK   = "https://www.facebook.com/profile.php?id=61596659294032"
 CANAL_LINK      = "https://www.youtube.com/@sombrasdemedianocheoficial"
 EMAIL_CONTACTO  = os.getenv("EMAIL_CONTACTO", "sombras.contacto@gmail.com")
@@ -399,13 +402,16 @@ def limpiar_texto_narracion(t):
 
 # ================= ROTACIONES =================
 def elegir_layout_miniatura(estado):
-    return "sujeto_der"
+    layouts = ["sujeto_der", "sujeto_izq", "texto_abajo", "texto_arriba"]
+    usados = estado.get("layouts_miniatura", [])[-2:]
+    disp = [x for x in layouts if x not in usados] or layouts
+    return random.choice(disp)
 
 def elegir_sujeto_miniatura(estado, tema_cat):
     opciones = SUJETOS_POR_CATEGORIA.get(tema_cat, MINIATURA_SUJETOS)
     usados = estado.get("sujetos_miniatura_usados", [])[-2:]
     disponibles = [s for s in opciones if s not in usados] or opciones
-    pesos_base = {"rostro": 7, "escena": 2, "objeto": 1, "manos": 1}
+    pesos_base = {"rostro": 2, "escena": 4, "objeto": 3, "manos": 3}  # rostro generico no debe dominar
     pesos = [pesos_base.get(s, 1) for s in disponibles]
     return random.choices(disponibles, weights=pesos, k=1)[0]
 
@@ -491,9 +497,9 @@ def crear_o_obtener_playlist(youtube, nombre):
         if e.resp.status == 403:
             print(f"⚠️ Playlist '{nombre}' MANUAL (403 insufficient scopes)")
             return None, True
-        print(f"⚠️ Playlist {nombre}: {e}"); return None, False
+        print(f"⚠️ Playlist {nombre}: {e}"); return None, True
     except Exception as e:
-        print(f"⚠️ Playlist {nombre}: {e}"); return None, False
+        print(f"⚠️ Playlist {nombre}: {e}"); return None, True
 
 def analizar_metrics_24h(youtube, video_id):
     try:
@@ -565,7 +571,7 @@ def _generar_titulos_candidatos(plan, tema, n_hist):
             if _es_frase_verbal(evento):
                 candidatos.append({"titulo": f"{n_hist} personas que {evento}: Historias de Terror", "fuente": "N_personas"})
         if oficio and n_hist >= 3:
-            oficio_plural = oficio + ("s" if not oficio.endswith("s") else "")
+            oficio_plural = _plural_oficio(oficio) if "_plural_oficio" in globals() else oficio
             candidatos.append({"titulo": f"{n_hist} {oficio_plural} que vivieron algo imposible | Terror", "fuente": "N_oficio"})
         if oficio and lugar:
             candidatos.append({"titulo": f"Lo que un {oficio} de {lugar} Escuchó | Historias de Terror", "fuente": "curiosidad"})
@@ -675,9 +681,11 @@ SOLO JSON:
             if not isinstance(plan.get("historias"), list) or len(plan["historias"]) < NUM_HISTORIAS:
                 raise ValueError("faltan historias")
             hs = plan["historias"][:NUM_HISTORIAS]
-            if len(set(h.get("lugar","") for h in hs)) < NUM_HISTORIAS - 1: raise ValueError("lugares repetidos")
-            if len(set(h.get("protagonista","") for h in hs)) < max(2, NUM_HISTORIAS - 2): raise ValueError("protagonistas poco variados")
-            if len(set(h.get("elemento_imposible","") for h in hs)) < NUM_HISTORIAS - 1: raise ValueError("elementos repetidos")
+            if len(set(h.get("lugar","").strip().lower() for h in hs)) != NUM_HISTORIAS: raise ValueError("lugares repetidos")
+            if len(set(h.get("protagonista","").strip().lower() for h in hs)) != NUM_HISTORIAS: raise ValueError("protagonistas repetidos")
+            if len(set(h.get("elemento_imposible","").strip().lower() for h in hs)) != NUM_HISTORIAS: raise ValueError("elementos repetidos")
+            if any(any(f in h.get("protagonista","").lower() for f in ("enfermera","maestra","abuela","señora","mujer","chica")) for h in hs):
+                raise ValueError("protagonista femenino en plan")
             return plan
         except Exception as e:
             print(f"⚠️ Plan {intento+1}/5: {e}"); time.sleep(4)
@@ -795,15 +803,15 @@ def crear_segmentos(historias_texto, bumpers, voces_por_historia):
             b = bumpers[hi-1]
             segs.append({"historia": hi, "texto": b["texto"], "bumper": True,
                          "voz_config": b["voz_config"], "etapa": "tension",
-                         "cap_ini": False, "hist_ini": False})
+                         "cap_ini": True, "hist_ini": True})  # el capitulo abre en el bumper
         partes = dividir_en_segmentos(txt)
         voz_cfg = voces_por_historia[hi] if hi < len(voces_por_historia) else VOZ_CANAL
         for k, p in enumerate(partes):
-            pos = (hi + k / max(len(partes), 1)) / n_hist
+            pos = k / max(len(partes), 1)  # etapa dentro de CADA historia, no de la compilacion
             etapa = ("apertura" if pos < 0.10 else "tension" if pos < 0.45 else
                      "destino" if pos < 0.70 else "climax" if pos < 0.92 else "resolucion")
-            segs.append({"historia": hi, "texto": p, "hist_ini": k == 0,
-                         "cap_ini": k == 0, "etapa": etapa, "voz_config": voz_cfg})
+            segs.append({"historia": hi, "texto": p, "hist_ini": k == 0 and hi == 0,
+                         "cap_ini": k == 0 and hi == 0, "etapa": etapa, "voz_config": voz_cfg})
     return segs
 
 def duracion_audio(ruta):
@@ -831,18 +839,17 @@ def generar_audio(texto, nombre, etapa, voz_config=None):
                 asyncio.run(_go())
                 if os.path.exists(ruta) and os.path.getsize(ruta) > 500: return ruta
             except Exception: time.sleep(2)
-    try:
-        from gtts import gTTS
-        gTTS(text=limpio, lang="es", slow=False).save(ruta)
-        if os.path.exists(ruta) and os.path.getsize(ruta) > 500: return ruta
-    except Exception: pass
+    # Sin fallback gTTS: no garantiza voz masculina.
     return None
 
 def sintetizar(segs):
     ok = []
     for i, s in enumerate(segs):
         ruta = generar_audio(s["texto"], s.get("id", i), s["etapa"], s.get("voz_config"))
-        if not ruta: print(f"⚠️ Seg {i} sin audio"); continue
+        if not ruta:
+            if s.get("hist_ini") or s.get("cap_ini") or s.get("bumper"):
+                raise RuntimeError(f"Seg critico {i} (historia {s.get('historia')}) sin audio: abortar, no perder capitulo")
+            print(f"⚠️ Seg {i} sin audio"); continue
         s["audio"] = ruta; s["dur_audio"] = duracion_audio(ruta)
         ok.append(s); time.sleep(0.2)
     if len(ok) < len(segs) * 0.9: raise RuntimeError("Faltan audios")
@@ -874,16 +881,19 @@ def validar_duraciones(segs):
     return ok, por_hist
 
 def acortar_historia_larga(segs, h_idx, dur_max):
-    h_segs = [s for s in segs if s.get("historia") == h_idx]
-    otros = [s for s in segs if s.get("historia") != h_idx]
-    dur = sum(s.get("dur_audio", 0) for s in h_segs)
-    while dur > dur_max and len(h_segs) > 8:
-        medio = h_segs[len(h_segs)//3 : 2*len(h_segs)//3]
+    """Recorta segmentos medios de una historia SIN reordenar la compilacion."""
+    segs = list(segs)
+    def dur_hist():
+        return sum(s.get("dur_audio", 0) for s in segs if s.get("historia") == h_idx and not s.get("bumper"))
+    while dur_hist() > dur_max:
+        idxs = [i for i, s in enumerate(segs) if s.get("historia") == h_idx and not s.get("bumper")]
+        if len(idxs) <= 8: break
+        medio = idxs[len(idxs)//3: 2*len(idxs)//3]
+        medio = [i for i in medio if not segs[i].get("hist_ini")]
         if not medio: break
-        mas_largo = max(medio, key=lambda s: s.get("dur_audio", 0))
-        h_segs.remove(mas_largo)
-        dur = sum(s.get("dur_audio", 0) for s in h_segs)
-    return otros + h_segs
+        quitar = max(medio, key=lambda i: segs[i].get("dur_audio", 0))
+        del segs[quitar]
+    return segs
 
 # ================= PEXELS =================
 POOL, USADOS = [], set()
@@ -1235,7 +1245,7 @@ def _elegir_portada_valida(palabras_portada, titulo):
     for p in palabras_portada or []:
         if isinstance(p, str) and p.strip():
             return _truncar_en_palabra(p, 25, max_words=3)
-    return "NO MIRES"
+    return "ALGO SE MUEVE"  # nunca el generico prohibido NO MIRES
 
 def crear_miniatura(tema_slug, portada_texto, sujeto, salida="miniatura.jpg", layout="sujeto_der"):
     TW, TH = 1280, 720
@@ -1272,7 +1282,8 @@ def crear_miniatura(tema_slug, portada_texto, sujeto, salida="miniatura.jpg", la
         grad = Image.new("L", (TW, TH), 0)
         gd = ImageDraw.Draw(grad)
         for x in range(TW):
-            v = int(240 * max(0, 1 - (x / (TW * 0.50))))
+            frac = x / (TW * 0.50) if layout != "sujeto_izq" else (TW - x) / (TW * 0.50)
+            v = int(240 * max(0, 1 - frac))
             gd.line([(x, 0), (x, TH)], fill=v)
         img = Image.composite(Image.new("RGB", (TW, TH), (0, 0, 0)), img, grad).convert("RGBA")
 
@@ -1280,7 +1291,7 @@ def crear_miniatura(tema_slug, portada_texto, sujeto, salida="miniatura.jpg", la
         lineas = dividir_lineas(palabras)
 
         max_w = int(TW * 0.48) - 30
-        x_inicio = 30
+        x_inicio = TW - int(TW * 0.48) if layout == "sujeto_izq" else 30
 
         size_final = 90
         for size in range(240, 90, -10):
@@ -1295,6 +1306,8 @@ def crear_miniatura(tema_slug, portada_texto, sujeto, salida="miniatura.jpg", la
         cajas = [font.getbbox(l) for l in lineas]
         alto_total = sum(b[3]-b[1] for b in cajas) + 25*(len(lineas)-1)
         y = (TH - alto_total) // 2
+        if layout == "texto_abajo": y = TH - alto_total - 40
+        elif layout == "texto_arriba": y = 40
         draw = ImageDraw.Draw(img)
         borde = max(12, size_final // 10)
 
@@ -1426,27 +1439,38 @@ def _sanitizar_tags(tags, max_tags=15, max_chars_tag=50, max_words=6, shuffle=Fa
         if not t or t in vistos or len(t) < 5: continue
         if " " not in t: continue
         if len(t.split()) > max_words: t = " ".join(t.split()[:max_words])
-        if len(t) > max_chars_tag: t = t[:max_chars_tag]
+        while len(t) > max_chars_tag and " " in t: t = t.rsplit(" ", 1)[0]
+        if t in vistos or " " not in t: continue
         vistos.add(t); limpios.append(t)
         if len(limpios) >= max_tags: break
     if shuffle: random.shuffle(limpios)
     return limpios
 
+
+def _plural_oficio(oficio):
+    o = oficio.strip().lower()
+    if o.endswith("s"): return o
+    if o.endswith(("dor", "tor", "sor")): return o + "es"  # velador->veladores
+    if o.endswith("z"): return o[:-1] + "ces"
+    return o + "s"
+
 def construir_tags(plan, tema, es_short=False):
     tags = []
     if es_short: tags.append("historia de terror corta")
-    tags.extend(TAGS_FUERTES_NICHO)
     tags.append(tema["keyword_tema"])
-    tags.extend(tema.get("keywords", [])[:2])
-    lugares_usados = set()
-    for h in plan.get("historias", [])[:1]:
+    for h in plan.get("historias", [])[:NUM_HISTORIAS]:
+        if h.get("keyword_historia"): tags.append(h["keyword_historia"])
+        oficio = h.get("protagonista", "").strip().lower()
         lugar = h.get("lugar", "").strip().lower()
-        if lugar and lugar not in lugares_usados:
-            tags.append(f"terror en {lugar}")
-            lugares_usados.add(lugar)
-            break
+        if oficio: tags.append(f"historias de {_plural_oficio(oficio)}")
+        if lugar: tags.append(f"terror en {lugar}")
     tags.extend(plan.get("tags_extra", [])[:2])
+    tags.extend(TAGS_FUERTES_NICHO)
     tags = _sanitizar_tags(tags, max_tags=15, max_chars_tag=50, max_words=6, shuffle=False)
+    # Garantizar 12-15 sin perder especificos: rellenar con generales si faltan
+    for extra in KEYWORDS_GENERALES:
+        if len(tags) >= 12: break
+        if extra not in tags: tags.append(extra)
     return tags[:15]
 
 def construir_tags_short(plan, tema, historia_idx):
@@ -1461,8 +1485,10 @@ def construir_tags_short(plan, tema, historia_idx):
         keyword_h = h.get("keyword_historia", "").strip().lower()
 
         if lugar: tags.append(f"terror en {lugar}")
-        if oficio and oficio not in ("velador", "taxista", "guardia de seguridad"):
-            tags.append(f"terror {oficio}")
+        if oficio:
+            # velador/taxista son la senal mas fuerte del canal: nunca excluirlos
+            tags.append(f"{oficio} de noche")
+            tags.append(f"historias de {_plural_oficio(oficio)}")
         if keyword_h and len(keyword_h.split()) >= 2:
             tags.append(keyword_h)
 
@@ -1478,7 +1504,7 @@ def validar_tags(tags):
     for t in tags:
         if " " not in t: return False, f"Tag sin espacios: '{t}'"
         if len(t) > 50: return False, f"Tag muy largo: '{t}'"
-    total_chars = sum(len(t) for t in tags)
+    total_chars = sum(len(t) for t in tags) + max(0, len(tags) - 1)  # comas cuentan en el limite API
     if total_chars > 500: return False, f"Total {total_chars} chars (máx 500)"
     return True, "OK"
 
@@ -1601,6 +1627,10 @@ def validar_descripcion_limpia(descripcion, es_short=False):
     if "youtube.com/@" in descripcion.lower() and CANAL_LINK not in descripcion:
         errores.append("Link de canal incorrecto")
 
+    if "en esta compilación de" in descripcion.lower() or "resumen del video" in descripcion.lower():
+        errores.append("Resumen spoiler en descripcion publica")
+    if re.search(r"(historias de terror|relatos de terror)[^\n]{0,200},[^\n]{0,200},", descripcion.lower()):
+        errores.append("Posible lista de tags separada por comas en descripcion")
     if not es_short:
         lineas = [l.strip() for l in descripcion.split("\n") if l.strip()]
         if lineas:
@@ -1744,6 +1774,9 @@ def crear_short(guion, titulo, hashtags, fondo, idx, salida):
     segs = sintetizar(segs)
     if not segs: return None
     total = construir_timeline(segs, pausas=PAUSA_SHORT)
+    if total + 2.5 > DURACION_SHORT_MAX_SEG:  # + CTA aprox: no renderizar para rechazar
+        print(f"   ❌ Short {idx}: audio {total:.1f}s + CTA pasaria de 40s. Rechazado antes de render.")
+        return None
     consultas = planificar_consultas(segs, {"tema": "short"}, [{"protagonista": "narrator", "lugar": ""}])
     for i, s in enumerate(segs):
         n = max(1, round(s["dur_audio"] / SEG_ESCENA))
@@ -1850,7 +1883,7 @@ def validar_orden_audio_vs_caps(segs, caps_ts, n_hist):
         if seg_t is None: continue
         match = next(
             (s for s in segs
-             if abs(s["inicio"] - seg_t) < 0.5
+             if int(s["inicio"]) == seg_t  # fmt_ts trunca a segundos
              and s.get("hist_ini")
              and s.get("historia") == cap_idx),
             None,
@@ -1881,7 +1914,7 @@ def validar_antes_de_subir(titulo, miniatura, tags, plan, segs, caps_ts, descrip
     if "fantasmas" in titulo.lower() and any(k in cat_real for k in ["morgue", "forense", "hospital"]):
         errores.append("❌ Título genérico")
 
-    total = sum(s.get("dur_audio", 0) for s in segs) / 60
+    total = (max((s.get("inicio", 0) + s.get("dur", s.get("dur_audio", 0)) for s in segs), default=0)) / 60
     if total < 40: errores.append(f"❌ Duración total {total:.1f} min (< 40)")
     if total > 55: errores.append(f"❌ Duración total {total:.1f} min (> 55)")
 
@@ -1984,7 +2017,7 @@ def generar_pendientes_md(titulo, vid_largo, fecha_largo, shorts_info,
         "---", "",
         "## 📝 RESUMEN DEL VIDEO (revisar)", "",
         "```", resumen_texto, "```", "",
-        "*Este bloque debe estar en la descripción arriba de todo.*", "",
+        "*Solo para revision interna (resumen.md/pendientes.md). NUNCA en la descripcion publica.*", "",
         "---", "",
         "## 💬 COMENTARIO FIJADO (copiar y fijar)", "",
         "Entra al link Studio del video y pega este comentario, luego fíjalo:", "",
@@ -2074,7 +2107,7 @@ def extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=Non
         except HttpError as e:
             if e.resp.status == 403:
                 failed_tasks.append("Subir miniatura manualmente"); print(f"⚠️ Miniatura MANUAL (403)")
-            else: print(f"⚠️ Miniatura: {e}")
+            else: failed_tasks.append("Subir miniatura manualmente"); print(f"⚠️ Miniatura: {e}")
         except Exception as e: print(f"⚠️ Miniatura: {e}")
 
     if srt and os.path.exists(srt):
@@ -2087,7 +2120,7 @@ def extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=Non
             if e.resp.status == 403:
                 failed_tasks.append("Subir subtítulos en español manualmente (srt en repo)")
                 print(f"⚠️ Subtítulos MANUAL (403)")
-            else: print(f"⚠️ Subtítulos: {e}")
+            else: failed_tasks.append("Subir subtitulos manualmente"); print(f"⚠️ Subtítulos: {e}")
         except Exception as e: print(f"⚠️ Subtítulos: {e}")
 
     if playlist_id:
@@ -2100,7 +2133,7 @@ def extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=Non
             if e.resp.status == 403:
                 failed_tasks.append(f"Agregar a playlist '{playlist_id}' manualmente en Studio")
                 print(f"⚠️ Playlist MANUAL (403)")
-            else: print(f"⚠️ Playlist: {e}")
+            else: failed_tasks.append(f"Agregar a playlist {playlist_id} manualmente"); print(f"⚠️ Playlist: {e}")
         except Exception as e: print(f"⚠️ Playlist: {e}")
 
     if comentario:
@@ -2113,7 +2146,7 @@ def extras_post_subida(youtube, vid, miniatura, srt, comentario, playlist_id=Non
             if e.resp.status == 403:
                 failed_tasks.append("Publicar y fijar comentario manualmente (texto en pendientes.md)")
                 print(f"⚠️ Comentario MANUAL (403)")
-            else: print(f"⚠️ Comentario: {e}")
+            else: failed_tasks.append("Publicar y fijar comentario manualmente"); print(f"⚠️ Comentario: {e}")
         except Exception as e: print(f"⚠️ Comentario: {e}")
 
     return failed_tasks
@@ -2144,7 +2177,9 @@ def limpiar_temporales():
             except OSError: pass
 
 def verificar_envs():
-    faltan = [v for v in ("DEEPSEEK_API_KEY", "PEXELS_API_KEY", "YOUTUBE_USER_TOKEN") if not os.getenv(v)]
+    requeridas = ("DEEPSEEK_API_KEY", "PEXELS_API_KEY") if DRY_RUN else ("DEEPSEEK_API_KEY", "PEXELS_API_KEY", "YOUTUBE_USER_TOKEN")
+    faltan = [v for v in requeridas if not os.getenv(v)]
+    if DRY_RUN and not faltan: return None  # DRY_RUN no necesita cliente YouTube
     if faltan: print(f"❌ Faltan: {', '.join(faltan)}"); sys.exit(1)
     yt = crear_cliente_youtube()
     if yt is None: sys.exit(1)
@@ -2162,7 +2197,11 @@ def generar_comentario(plan, n_hist):
             f"— El equipo de Sombras 🌙")
 
 def deberia_preparar(estado):
-    ult = estado.get("ultima_preparacion") or estado.get("ultima_fecha_largo")
+    ult = estado.get("ultima_preparacion")
+    if not ult and estado.get("ultima_fecha_largo"):
+        try:
+            ult = (datetime.fromisoformat(estado["ultima_fecha_largo"]) - timedelta(days=DIAS_ANTICIPACION_LARGO)).isoformat()
+        except Exception: ult = None
     if not ult: return True
     try:
         dt = datetime.fromisoformat(ult)
@@ -2225,10 +2264,6 @@ def ejecutar_compilacion(youtube, estado):
     print(f"🖼️  Sujeto miniatura largo: {sujeto}")
 
     plan = generar_plan_compilacion(tema, tipo_texto, estado)
-    titulo_final, titulos_top5 = elegir_titulo_final(plan, tema, NUM_HISTORIAS)
-    plan["titulo_compilacion"] = titulo_final
-    plan["titulos_top5"] = titulos_top5
-    print(f"📌 Título final (auto): {titulo_final}")
 
     estructuras = elegir_estructuras_narrativas(NUM_HISTORIAS, estado)
     aperturas = elegir_aperturas(NUM_HISTORIAS)
@@ -2265,6 +2300,11 @@ def ejecutar_compilacion(youtube, estado):
                 print(f"      ✅ Expandida: {len(historias_data[h_idx].split())} pal")
 
     historias_data, plan = ordenar_por_fuerza(historias_data, plan)
+    # Titulo DESPUES de ordenar: el candidato de oficio/lugar debe ser la historia 1 real
+    titulo_final, titulos_top5 = elegir_titulo_final(plan, tema, NUM_HISTORIAS)
+    plan["titulo_compilacion"] = titulo_final
+    plan["titulos_top5"] = titulos_top5
+    print(f"📌 Título final (auto): {titulo_final}")
 
     bumpers = generar_bumpers(plan, NUM_HISTORIAS)
     segs = crear_segmentos(historias_data, bumpers, voces)
@@ -2304,9 +2344,14 @@ def ejecutar_compilacion(youtube, estado):
     elif total > DURACION_COMPILACION_MAX:
         print(f"⚠️ {total/60:.1f} min > 55. Recortando...")
         while total > DURACION_COMPILACION_MAX and len(segs) > 15:
+            _, por_hist = validar_duraciones(segs)  # recalcular: por_hist viejo = loop infinito
             idx_mas_larga = max(por_hist, key=por_hist.get)
+            antes = len(segs)
             segs = acortar_historia_larga(segs, idx_mas_larga, DURACION_HISTORIA_MAX_SEG - 30)
             total = construir_timeline(segs)
+            if len(segs) == antes:
+                print("⚠️ Recorte sin progreso; se abortara en validacion de duracion.")
+                break
 
     outro_textos = [
         "Y hasta aquí esta compilación. Si te mantuvo despierto, suscríbete.",
@@ -2320,8 +2365,8 @@ def ejecutar_compilacion(youtube, estado):
     segs += sintetizar(outro); total = construir_timeline(segs)
     print(f"⏱️ Duración final: {total/60:.1f} min")
 
-    if total < DURACION_COMPILACION_MIN:
-        print(f"❌ Duración {total/60:.1f} min < 40. ABORTANDO.")
+    if total < DURACION_COMPILACION_MIN or total > DURACION_COMPILACION_MAX:
+        print(f"❌ Duración final {total/60:.1f} min fuera de 40-55. ABORTANDO.")
         return
 
     print("🖼️  Media...")
@@ -2338,7 +2383,7 @@ def ejecutar_compilacion(youtube, estado):
             hs = plan["historias"][hi]
             nombre = f"Historia {hi+1}: {hs.get('titulo_interno', '')} | {hs.get('lugar', '')}".strip()
             caps_ts.append((fmt_ts(primero["inicio"]), nombre[:80]))
-    caps_ts.sort(key=lambda x: x[0])
+    # Sin sort: caps en orden de historia; validar_orden bloquea si no crecen
     if caps_ts: caps_ts[0] = ("00:00", caps_ts[0][1])
 
     print("📋 ORDEN FINAL DE HISTORIAS (fuente única = segs):")
@@ -2380,6 +2425,7 @@ def ejecutar_compilacion(youtube, estado):
         print("🚨 ABORTANDO upload.")
         return
     print(f"✅ VALIDACIÓN DESCRIPCIÓN: OK (sin resumen spoiler, sin tag-list, links limpios)")
+    generar_resumen_md(plan, tema, total/60)  # antes de subir: si crashea, queda el resumen
 
     # ===== Miniatura =====
     portada = _elegir_portada_valida(plan.get("palabras_portada", []), titulo_final)
@@ -2421,6 +2467,12 @@ def ejecutar_compilacion(youtube, estado):
     vid_largo = subir_video(youtube, filename, titulo_final, descripcion, tags,
                             utc_iso(fecha_largo))
     print(f"🔗 LINK LARGO: https://youtu.be/{vid_largo}")
+    # Checkpoint anti-duplicado: si crashea en Shorts, el proximo run no re-sube el largo
+    guardar_titulo_largo(titulo_final)
+    estado["ultima_preparacion"] = datetime.now(TZ).isoformat()
+    estado["ultima_fecha_largo"] = fecha_largo.isoformat()
+    estado["ultimo_video_id"] = vid_largo
+    guardar_json(MUSICA_ESTADO_FILE, estado)
     comentario = generar_comentario(plan, NUM_HISTORIAS)
     failed_tasks = extras_post_subida(youtube, vid_largo, miniatura, srt, comentario, playlist_id=playlist_id)
 
@@ -2471,7 +2523,7 @@ def ejecutar_compilacion(youtube, estado):
 
                     fecha_short = fechas_shorts[i]
                     print(f"   📅 Short {i+1} programado: {fecha_short:%Y-%m-%d %H:%M} CDMX")
-                    vid_short = subir_video(youtube, res["ruta"], sd["titulo"][:88] + " #Shorts",
+                    vid_short = subir_video(youtube, res["ruta"], (sd["titulo"].replace("#Shorts", "").strip()[:88] + " #Shorts"),
                                             desc_short, tags_short, utc_iso(fecha_short))
                     print(f"   🔗 LINK SHORT {i+1}: https://youtu.be/{vid_short}")
 
@@ -2498,7 +2550,7 @@ def ejecutar_compilacion(youtube, estado):
                             body={"snippet": {"videoId": vid_short,
                                 "topLevelComment": {"snippet": {
                                     "textOriginal": f"📖 Video completo aquí 👉 https://youtu.be/{vid_largo}\n\n🔔 {CANAL_LINK}?sub_confirmation=1"
-                                }}}
+                                }}}}
                         ).execute()
                         print(f"   ✅ Short {i+1}: comentario con link")
                     except HttpError as e:
@@ -2528,7 +2580,6 @@ def ejecutar_compilacion(youtube, estado):
                     "reason": "duración >40s o error de generación"
                 })
 
-    generar_resumen_md(plan, tema, total/60)
     resumen_texto = construir_resumen_block(plan, tema)
     generar_pendientes_md(
         titulo_final, vid_largo, fecha_largo.strftime("%Y-%m-%d %H:%M"),
