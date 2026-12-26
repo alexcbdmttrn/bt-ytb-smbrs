@@ -1743,7 +1743,19 @@ def generar_srt(segs, ruta):
 
 # ================= SHORTS =================
 def generar_short_script(historia_texto, titulo_interno, idx, max_words=85):
+    # Prueba 26 dic 2026 (competencia vidIQ): 1 de cada 3 Shorts con formula
+    # de regla en segunda persona; los otros 2 quedan de control para medir.
+    regla_formula = ""
+    if idx == 1:
+        regla_formula = """
+- FORMULA DE REGLA (obligatoria en este Short): titulo y primera frase
+  narrada (primeros 3 segundos) con la misma regla en segunda persona:
+  "Si [situacion del oficio/lugar de la historia] a las 3 AM, no [accion]".
+  Ejemplo de forma (no copiar): "Si eres velador y escuchas tu nombre a
+  las 3 AM, no respondas". El titulo lleva esa regla + #Shorts.
+"""
     prompt = f"""De este relato de terror mexicano, escribe UN guion para Short de 32-38 segundos MÁXIMO.
+{regla_formula}
 
 HISTORIA:
 \"\"\"
