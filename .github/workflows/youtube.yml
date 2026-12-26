@@ -55,6 +55,10 @@ jobs:
           PEXELS_API_KEY:     ${{ secrets.PEXELS_API_KEY }}
           YOUTUBE_USER_TOKEN: ${{ secrets.YOUTUBE_USER_TOKEN }}
           EMAIL_CONTACTO:     ${{ secrets.EMAIL_CONTACTO }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY:    ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          MAKE_WEBHOOK_URL:      ${{ secrets.MAKE_WEBHOOK_URL }}
           DRY_RUN:            ${{ github.event.inputs.dry_run || 'false' }}
           FORCE_PUBLISH:      ${{ github.event.inputs.force_publish || 'false' }}
           CICLO_DIAS:         '4'
