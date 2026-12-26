@@ -98,7 +98,6 @@ COLORES_POR_CATEGORIA = {
     "leyenda_mexicana": (0, 200, 200),
     "casa_poseida":     (150, 50, 200),
     "ritual_oculto":    (200, 0, 100),
-    "cielo_extrano":    (50, 150, 255),
 }
 COLOR_DEFAULT = (255, 255, 255)
 
@@ -110,23 +109,21 @@ CATEGORIAS_TEMAS = {
     "casa_poseida":     ["fantasmas", "poltergeist", "casa_embrujada", "objeto_maldito",
                          "espejo_maldito", "muneca_poseida", "payaso_maldito"],
     "ritual_oculto":    ["ritual", "ouija", "pacto_demonio", "maldicion", "demonios", "posesion"],
-    "cielo_extrano":    ["aliens", "abduccion", "encuentro_cercano", "implante_alien"],
 }
 
 PRIORIDAD_NICHO_2026 = {
     "morgue": 10, "hospital": 10, "sanatorio": 9, "forense": 9, "enfermero": 9,
     "cementerio": 10,
-    "nahual": 8, "brujas": 8, "brujos": 7, "curandero": 7,
-    "taxista": 7, "carretera": 7, "trailero": 7,
+    "nahual": 9, "brujas": 9, "brujos": 7, "curandero": 7,
+    "taxista": 9, "carretera": 9, "trailero": 8,
     "duendes": 6, "hacienda": 6, "casa_embrujada": 6,
-    "velador": 6, "guardia": 6, "bombero": 6,
+    "velador": 10, "guardia": 8, "bombero": 6,
     "llorona": 5, "leyenda_mexicana": 5, "charro_negro": 5,
     "fantasmas": 4, "poltergeist": 4, "muneca_poseida": 4, "payaso_maldito": 4,
     "hotel_embrujado": 4, "bosque_maldito": 4, "mina_abandonada": 4,
     "demonios": 3, "posesion": 3, "exorcismo": 3, "pacto_demonio": 3,
     "maldicion": 3, "objeto_maldito": 3, "espejo_maldito": 3,
     "ritual": 3, "ouija": 3, "santero": 3, "aluxes": 3, "chupacabras": 3,
-    "aliens": 2, "abduccion": 2, "encuentro_cercano": 2, "implante_alien": 2,
     "vampiro": 2, "hombre_lobo": 2, "zona_secreta": 2, "creepypasta": 2,
 }
 
@@ -154,7 +151,6 @@ SUJETOS_POR_CATEGORIA = {
     "leyenda_mexicana": ["rostro", "escena", "manos"],
     "casa_poseida":     ["rostro", "objeto", "manos"],
     "ritual_oculto":    ["rostro", "escena", "objeto"],
-    "cielo_extrano":    ["escena", "rostro", "objeto"],
 }
 
 TEXTO_TIPOS = {
@@ -277,8 +273,6 @@ TEMAS = [
     {"tema":"objeto_maldito","angulo":"Un objeto comprado barato trae reglas silenciosas y consecuencias cada noche.","keywords":["objeto maldito","antigüedad","tianguis"],"contextos":["tienda de antigüedades","mercado de pulgas","casa heredada"],"visuales":["antique shop","old doll","old mirror dark"],"prioridad":3,"keyword_tema":"historias de objetos malditos","titulo_tema":"de Objetos Malditos"},
     {"tema":"espejo_maldito","angulo":"En el espejo hay alguien más; refleja cosas que no están en la habitación.","keywords":["espejo","reflejo","aparición"],"contextos":["casa antigua","baño","recámara","hotel"],"visuales":["old mirror dark room","cracked mirror dark","bathroom mirror fog dark"],"prioridad":3,"keyword_tema":"historias de espejos malditos","titulo_tema":"de Espejos Malditos"},
     {"tema":"santero","angulo":"Le pidieron un trabajo espiritual; lo que llegó no era lo que esperaban.","keywords":["santero","trabajo","espiritual"],"contextos":["casa del santero","mercado esotérico","cementerio","altar"],"visuales":["dark altar candles bones","esoteric shop night","skull candle dark"],"prioridad":3,"keyword_tema":"historias de santería","titulo_tema":"de Santería"},
-    {"tema":"aliens","angulo":"Lo que bajó del cielo no era un avión; la luz se movió como algo vivo.","keywords":["ovni","extraterrestre","luces"],"contextos":["campo abierto","carretera solitaria","sierra","rancho"],"visuales":["ufo lights sky night","strange light rural night","silhouette hill ufo"],"prioridad":3,"keyword_tema":"historias de ovnis","titulo_tema":"de Ovnis"},
-    {"tema":"abduccion","angulo":"Recuerdas fragmentos: luces, frialdad, voces; y una marca que no estaba antes.","keywords":["abducción","extraterrestre","marca"],"contextos":["casa de campo","carretera","rancho"],"visuales":["bright light sky night","car headlights ufo","strange marks skin"],"prioridad":3,"keyword_tema":"historias de abducciones","titulo_tema":"de Abducciones"},
     {"tema":"leyenda_mexicana","angulo":"Una leyenda del pueblo cobra vida en versión contemporánea.","keywords":["leyendas mexicanas","pueblo"],"contextos":["pueblo antiguo","río de noche","panteón del pueblo"],"visuales":["old village night","colonial church night","dirt road night"],"prioridad":2,"keyword_tema":"leyendas mexicanas de terror","titulo_tema":"en Leyendas de México"},
     {"tema":"sanatorio","angulo":"Un sanatorio abandonado con un ala que nunca cerró.","keywords":["sanatorio","abandonado","pacientes"],"contextos":["sanatorio abandonado","hospital psiquiátrico","clínica cerrada"],"visuales":["abandoned asylum night","dark hospital ward","wheelchair dark corridor"],"prioridad":1,"keyword_tema":"historias de sanatorios","titulo_tema":"en Sanatorios Abandonados"},
     {"tema":"forense","angulo":"El forense que firma los reportes sabe lo que nadie quiere oír.","keywords":["forense","reportes","autopsia"],"contextos":["anfiteatro","morgue del IMSS","servicio médico"],"visuales":["forensic lab night","autopsy room dark","medical examiner night"],"prioridad":1,"keyword_tema":"historias de forenses","titulo_tema":"de Forenses"},
@@ -1667,11 +1661,10 @@ def construir_descripcion(plan, tema, caps_ts, duracion_total):
         gancho = f"Un {oficio} de {lugar} cuenta lo que vio. Y no es lo único."
 
     capitulos = "\n".join(f"{ts} {t}" for ts, t in caps_ts)
-    contexto  = random.choice(EDITORIAL_CONTEXTS)
 
+    gancho = " ".join(gancho.split())[:220]
     partes = [
-        gancho,
-        f"📖 {contexto}",
+        f"{tema['keyword_tema'].capitalize()} para dormir. {gancho}",
         f"🔔 Suscríbete: {CANAL_LINK}?sub_confirmation=1",
         f"⏰ CAPÍTULOS\n{capitulos}",
         "🌙 Ideal para escuchar antes de dormir.",
