@@ -192,7 +192,6 @@ def get_disclosure_text():
     contacto = f"\n📧 Contacto: {EMAIL_CONTACTO}\n" if EMAIL_CONTACTO and EMAIL_CONTACTO.strip() else "\n"
     return f"""
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 📢 CONTENIDO CON ASISTENCIA DE IA
 
 • Guion: relatos reales compartidos por la comunidad, recreados y mejorados con IA
@@ -202,8 +201,7 @@ def get_disclosure_text():
 
 🎯 PROPÓSITO: Preservar y difundir el folclor de terror mexicano a partir de relatos compartidos por la comunidad.
 ⚠️ Los relatos fueron recreados con asistencia de IA a partir de testimonios y leyendas compartidas. Algunos nombres y lugares se cambiaron para proteger la identidad de quienes los compartieron.
-{contacto}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-"""
+{contacto}"""
 
 DISCLOSURE_TEXT = get_disclosure_text()
 
@@ -567,7 +565,7 @@ def _es_frase_verbal(evento):
     if len(palabras) < 2: return False
     primera = palabras[0].lower()
     if primera in ("el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en", "con", "por"): return False
-    sufijos_verbales = ("ó", "aron", "ieron", "aba", "ían", "ando", "iendo", "an", "en", "e", "a")
+    sufijos_verbales = ("ó", "aron", "ieron", "aba", "ían", "ando", "iendo")
     if not any(primera.endswith(suf) for suf in sufijos_verbales): return False
     return True
 
@@ -1642,7 +1640,7 @@ def validar_descripcion_limpia(descripcion, es_short=False):
         errores.append(f"{len(unique_hashtags)} hashtags únicos (max 5)")
 
     for word in descripcion.split():
-        if len(word) > 30 and not word.startswith(("http://", "https://")):
+        if len(word) > 30 and not word.startswith(("http://", "https://")) and any(c.isalnum() for c in word):
             errores.append(f"Palabra muy larga sin espacios: {word[:40]}")
 
     if "facebook.com" in descripcion.lower() and FACEBOOK_LINK not in descripcion:
