@@ -674,9 +674,10 @@ TEMA ÚNICO: {tema_elegido['tema']}
 KEYWORD DEL TEMA: {tema_elegido['keyword_tema']}
 
 REGLA DE VARIACIÓN INTERNA:
-- Cada relato con LUGAR de México DISTINTO, PROTAGONISTA/OFICIO distinto, ELEMENTO IMPOSIBLE distinto.
-- PROTAGONISTA SIEMPRE HOMBRE. Usa: velador, taxista, forense, enfermero, abuelo, padre, tío, vecino.
-  NUNCA uses 'enfermera', 'maestra', 'abuela' ni femeninos.
+- Cada relato con LUGAR de México DISTINTO y ELEMENTO IMPOSIBLE distinto.
+- Si el TEMA es un oficio (taxista, velador, forense, enfermero, guardia, bombero), los 5 protagonistas son ESE oficio, variando edad, ruta y lugar. PROHIBIDO mezclar otros oficios.
+- Si el tema no es oficio, protagonistas masculinos variados: velador, taxista, forense, enfermero, abuelo, padre, tío, vecino.
+- PROTAGONISTA SIEMPRE HOMBRE. NUNCA uses 'enfermera', 'maestra', 'abuela' ni femeninos.
 
 TÍTULOS — PATRONES OBLIGATORIOS:
 1. "N personas que [evento verbal conjugado]"
@@ -707,7 +708,12 @@ SOLO JSON:
                 raise ValueError("faltan historias")
             hs = plan["historias"][:NUM_HISTORIAS]
             if len(set(h.get("lugar","").strip().lower() for h in hs)) != NUM_HISTORIAS: raise ValueError("lugares repetidos")
-            if len(set(h.get("protagonista","").strip().lower() for h in hs)) != NUM_HISTORIAS: raise ValueError("protagonistas repetidos")
+            _oficios_tema = {"taxista","velador","forense","enfermero","guardia","bombero","trailero","panteonero"}
+            if tema_elegido["tema"] in _oficios_tema:
+                if any(tema_elegido["tema"] not in h.get("protagonista","").strip().lower() for h in hs):
+                    raise ValueError("protagonista fuera del oficio del tema")
+            elif len(set(h.get("protagonista","").strip().lower() for h in hs)) != NUM_HISTORIAS:
+                raise ValueError("protagonistas repetidos")
             if len(set(h.get("elemento_imposible","").strip().lower() for h in hs)) != NUM_HISTORIAS: raise ValueError("elementos repetidos")
             if any(any(f in h.get("protagonista","").lower() for f in ("enfermera","maestra","abuela","señora","mujer","chica")) for h in hs):
                 raise ValueError("protagonista femenino en plan")
@@ -1484,10 +1490,12 @@ def construir_tags(plan, tema, es_short=False):
     if es_short: tags.append("historia de terror corta")
     tags.append(tema["keyword_tema"])
     for h in plan.get("historias", [])[:NUM_HISTORIAS]:
-        if h.get("keyword_historia"): tags.append(h["keyword_historia"])
         oficio = h.get("protagonista", "").strip().lower()
         lugar = h.get("lugar", "").strip().lower()
-        if oficio: tags.append(f"historias de {_plural_oficio(oficio)}")
+        kw = h.get("keyword_historia", "").strip().lower()
+        if kw and (tema.get("tema","") in kw or oficio in kw): tags.append(kw)
+        if oficio and (tema.get("tema","") in oficio or tema.get("tema","") not in {"taxista","velador","forense","enfermero","guardia","bombero","trailero","panteonero"}):
+            tags.append(f"historias de {_plural_oficio(oficio)}")
         if lugar: tags.append(f"terror en {lugar}")
     tags.extend(plan.get("tags_extra", [])[:2])
     tags.extend(TAGS_FUERTES_NICHO)
