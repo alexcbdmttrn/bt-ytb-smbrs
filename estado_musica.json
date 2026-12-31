@@ -1,15 +1,15 @@
 {
   "ultimos_fondos": [
-    "Sunless Vault.mp3",
     "Ash and Marrow.mp3",
+    "The Deep Rot.mp3",
+    "Cold Hollow.mp3",
+    "Black Maw.mp3",
+    "Ash and Marrow.mp3",
+    "Sunless Vault.mp3",
+    "Cold Hollow.mp3",
+    "Black Maw.mp3",
     "Hollow Marrow.mp3",
-    "The Deep Rot.mp3",
-    "Cold Hollow.mp3",
-    "Sunless Vault.mp3",
-    "Ash and Marrow.mp3",
-    "The Deep Rot.mp3",
-    "Cold Hollow.mp3",
-    "Black Maw.mp3"
+    "Ash and Marrow.mp3"
   ],
   "videos": [
     {
@@ -536,30 +536,37 @@
     "poltergeist",
     "velador",
     "skinwalker",
-    "sanatorio"
+    "sanatorio",
+    "taxista"
   ],
   "formulas_titulo_usadas": [],
   "layouts_miniatura": [
     "sujeto_der",
     "sujeto_der_2",
-    "texto_arriba"
+    "texto_arriba",
+    "sujeto_izq"
   ],
   "sujetos_miniatura_usados": [
-    "rostro"
+    "rostro",
+    "escena"
   ],
   "tipos_texto_usados": [
-    "fecha"
+    "fecha",
+    "objeto"
   ],
   "estructuras_narrativas_usadas": [
-    "testigo",
-    "carta",
     "transcripcion",
     "diario",
+    "reporte",
+    "testigo",
+    "carta",
+    "testimonio",
+    "testimonio",
     "reporte"
   ],
   "metricas_48h": [],
   "reducir_historias": false,
-  "ultima_fecha_largo": "2026-12-29T19:30:00-06:00",
-  "ultimo_video_id": "X6Bwifddw3k",
-  "ultima_preparacion": "2026-12-26T16:19:01.897525-06:00"
+  "ultima_fecha_largo": "2027-01-02T19:30:00-06:00",
+  "ultimo_video_id": "El1wzb9hozA",
+  "ultima_preparacion": "2026-12-30T19:21:50.972436-06:00"
 }

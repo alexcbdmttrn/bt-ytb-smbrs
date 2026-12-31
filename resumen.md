@@ -1,44 +1,44 @@
 # RESUMEN DEL VIDEO
 
-**Generado:** 2026-12-26 15:23
-**Tema:** Historias De Sanatorios
-**Duración:** 48.4 minutos
+**Generado:** 2026-12-30 18:45
+**Tema:** Historias De Taxistas
+**Duración:** 48.5 minutos
 
 ## Tema general
 
-Un sanatorio abandonado con un ala que nunca cerró.
+Un taxista recoge a una pasajera que ya estaba muerta.
 
 ## Las 5 historias
 
 ### Historia 1: El expediente abierto
 - **Protagonista:** forense
-- **Lugar:** Chihuahua, México
-- **Susto principal:** Los expedientes del ala norte siguen llenándose con nombres de pacientes que nunca ingresaron.
-- **Sinopsis:** Un forense revisa archivos de un sanatorio desmantelado y encuentra registros nuevos de personas que aún viven, todas con la misma hora de ingreso.
+- **Lugar:** Monterrey, Nuevo León, México
+- **Susto principal:** La pasajera muerta aparece en la morgue con el mismo vestido y la misma herida que el taxista vio en su taxi.
+- **Sinopsis:** Un forense recibe el cuerpo de una mujer hallada en un taxi abandonado. Esa misma noche, el taxista que la recogió llega a la morgue a preguntar por ella. Ambos descubren que la mujer sigue pidiendo viajes.
 
-### Historia 2: La ronda de las tres
-- **Protagonista:** vecino
-- **Lugar:** Morelia, México
-- **Susto principal:** Cada noche a las 3:17 AM se escucha una ronda de pasos y una voz que llama a un paciente por su nombre.
-- **Sinopsis:** Un vecino del sanatorio abandonado registra durante semanas los ruidos del ala norte y descubre que la ronda sigue un patrón que coincide con su propio nombre.
-
-### Historia 3: El ala clausurada
-- **Protagonista:** velador
-- **Lugar:** Guanajuato, México
-- **Susto principal:** Las luces del ala norte se encienden y apagan solas siguiendo un horario de rondas que ya nadie cumple.
-- **Sinopsis:** Un velador nocturno cubre el turno en un sanatorio clausurado hace décadas y descubre que el ala norte sigue marcando asistencia cada madrugada.
-
-### Historia 4: La última carrera
+### Historia 2: El asiento trasero
 - **Protagonista:** taxista
-- **Lugar:** Oaxaca, México
-- **Susto principal:** Un pasajero con bata sube al taxi y pide ser llevado al sanatorio que fue demolido hace veinte años.
-- **Sinopsis:** Un taxista nocturno recoge a un pasajero que insiste en un destino que ya no existe en el mapa, pero que sigue recibiendo visitas.
+- **Lugar:** Ciudad de México, México
+- **Susto principal:** La pasajera no se refleja en el espejo retrovisor y deja el asiento mojado sin haber llovido.
+- **Sinopsis:** Un taxista nocturno recoge a una mujer empapada cerca del Canal de Xochimilco. Ella le pide ir a un domicilio que ya no existe. Al llegar, la mujer desaparece y el asiento queda marcado con lodo de río.
 
-### Historia 5: El turno fantasma
+### Historia 3: La caseta vacía
+- **Protagonista:** velador
+- **Lugar:** Guadalajara, Jalisco, México
+- **Susto principal:** El taxista escucha la voz de la pasajera desde la radio del taxi, pero la radio está apagada.
+- **Sinopsis:** Un velador que trabaja de noche en un estacionamiento de taxis ve llegar un vehículo sin conductor. Adentro, una mujer muerta le pide que la lleve a su casa. El velador descubre que el taxi pertenece a un compañero desaparecido.
+
+### Historia 4: El viaje de regreso
+- **Protagonista:** padre
+- **Lugar:** Puebla, Puebla, México
+- **Susto principal:** La pasajera muerta le pide al taxista que la lleve al panteón, pero el panteón está cerrado y ella entra sin abrir la puerta.
+- **Sinopsis:** Un padre de familia toma un taxi para volver a casa después del trabajo. El taxista recoge a una mujer que dice ser su vecina. Al llegar al panteón, ella se baja sin abrir la puerta y el taxista descubre que la mujer murió hace un año.
+
+### Historia 5: La última carrera
 - **Protagonista:** enfermero
-- **Lugar:** Tlaxcala, México
-- **Susto principal:** El reloj de la estación de enfermeros marca siempre la misma hora y suena un timbre que nadie oprime.
-- **Sinopsis:** Un enfermero acepta cubrir un turno en el sanatorio abandonado y descubre que el ala norte sigue pidiendo medicamentos para pacientes que no están en las camas.
+- **Lugar:** Mérida, Yucatán, México
+- **Susto principal:** La pasajera muerta sigue marcando el taxímetro desde el asiento trasero, aunque el taxi está apagado.
+- **Sinopsis:** Un enfermero que trabaja de noche toma un taxi para ir al hospital. La conductora recoge a una pasajera que ya estaba muerta en el asiento trasero. El taxímetro avanza solo y marca una tarifa imposible.
 
 ## Notas de producción
 
