@@ -42,6 +42,10 @@ CICLO_DIAS         = int(os.getenv("CICLO_DIAS", "4"))
 HORA_COMPILACION   = int(os.getenv("HORA_COMPILACION", "19"))
 MINUTO_COMPILACION = int(os.getenv("MINUTO_COMPILACION", "30"))
 HORA_SHORT         = int(os.getenv("HORA_SHORT", "12"))
+CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "ugnhhdmi")
+CLOUDINARY_API_KEY    = os.getenv("CLOUDINARY_API_KEY", "")
+CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
+MAKE_WEBHOOK_URL      = os.getenv("MAKE_WEBHOOK_URL", "")
 
 DIAS_ANTICIPACION_LARGO = 3
 DIAS_ANTICIPACION_SHORT = 4
@@ -144,14 +148,14 @@ APERTURAS = [
     {"name": "dialogo",     "instruccion": "Empieza con una línea de diálogo entre comillas."},
 ]
 
-MINIATURA_SUJETOS = ["rostro", "escena", "objeto", "manos"]
+MINIATURA_SUJETOS = ["escena", "objeto", "manos"]  # compilacion: escena general, no rostro generico
 SUJETOS_POR_CATEGORIA = {
-    "muerte_panteon":   ["rostro", "escena", "objeto"],
-    "trabajo_noche":    ["rostro", "escena", "manos"],
-    "brujeria_nahual":  ["rostro", "escena", "objeto"],
-    "leyenda_mexicana": ["rostro", "escena", "manos"],
-    "casa_poseida":     ["rostro", "objeto", "manos"],
-    "ritual_oculto":    ["rostro", "escena", "objeto"],
+    "muerte_panteon":   ["escena", "objeto"],
+    "trabajo_noche":    ["escena", "manos"],
+    "brujeria_nahual":  ["escena", "objeto"],
+    "leyenda_mexicana": ["escena", "manos"],
+    "casa_poseida":     ["objeto", "manos"],
+    "ritual_oculto":    ["escena", "objeto"],
 }
 
 TEXTO_TIPOS = {
@@ -404,7 +408,7 @@ def elegir_sujeto_miniatura(estado, tema_cat):
     opciones = SUJETOS_POR_CATEGORIA.get(tema_cat, MINIATURA_SUJETOS)
     usados = estado.get("sujetos_miniatura_usados", [])[-2:]
     disponibles = [s for s in opciones if s not in usados] or opciones
-    pesos_base = {"rostro": 2, "escena": 4, "objeto": 3, "manos": 3}  # rostro generico no debe dominar
+    pesos_base = {"escena": 5, "objeto": 3, "manos": 2}
     pesos = [pesos_base.get(s, 1) for s in disponibles]
     return random.choices(disponibles, weights=pesos, k=1)[0]
 
@@ -1650,8 +1654,10 @@ def validar_descripcion_limpia(descripcion, es_short=False):
 
     if "en esta compilación de" in descripcion.lower() or "resumen del video" in descripcion.lower():
         errores.append("Resumen spoiler en descripcion publica")
-    if re.search(r"(historias de terror|relatos de terror)[^\n]{0,200},[^\n]{0,200},", descripcion.lower()):
-        errores.append("Posible lista de tags separada por comas en descripcion")
+    for linea in descripcion.split("\n"):
+        if linea.count(",") >= 3 and "http" not in linea:
+            errores.append("Posible lista de tags separada por comas en descripcion")
+            break
     if not es_short:
         lineas = [l.strip() for l in descripcion.split("\n") if l.strip()]
         if lineas:
