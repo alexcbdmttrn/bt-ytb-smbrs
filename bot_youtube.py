@@ -1732,10 +1732,9 @@ def construir_desc_short(resumen_short, vid_largo, hashtags_raw):
         "",
         hashtags_clean,
     ]
-    desc = "\n".join(lineas)
     if ACTIVAR_DISCLOSURE_IA:
-        desc += "\n\n" + DISCLOSURE_TEXT.strip()
-    return desc[:4900]
+        lineas += ["", "Contenido con asistencia de IA."]
+    return "\n".join(lineas)[:4900]
 
 def generar_srt(segs, ruta):
     def ts(x):
