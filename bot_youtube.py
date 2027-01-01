@@ -119,7 +119,7 @@ CATEGORIAS_TEMAS = {
 PRIORIDAD_NICHO_2026 = {
     "morgue": 10, "hospital": 10, "sanatorio": 9, "forense": 9, "enfermero": 9,
     "cementerio": 10,
-    "nahual": 9, "brujas": 9, "brujos": 7, "curandero": 7,
+    "nahual": 14, "brujas": 14, "brujos": 7, "curandero": 7,
     "taxista": 9, "carretera": 9, "trailero": 8,
     "duendes": 6, "hacienda": 6, "casa_embrujada": 6,
     "velador": 10, "guardia": 8, "bombero": 6,
@@ -546,6 +546,10 @@ def avisar_make(payload):
 
 # ================= ELECCIÓN DE TEMA =================
 def elegir_tema_compilacion(estado):
+    # Prueba ene 2027: nahuales/brujas pegando por sugeridos; forzar un ciclo nahual
+    if not estado.get("ciclo_nahual_2027"):
+        estado["ciclo_nahual_2027"] = True
+        return next(x for x in TEMAS if x["tema"] == "nahual")
     ultimos = estado.get("historias_usadas", [])[-5:]
     cats_ultimas = []
     for slug in estado.get("historias_usadas", [])[-2:]:
